@@ -152,7 +152,7 @@ class WatchListScreen extends StatelessWidget {
                                             watchId: watch.id),
                                       ),
                                     ),
-                                    onBuy: watch.isOutOfStock
+                                    onBuy: isAdmin || watch.isOutOfStock
                                         ? null
                                         : () => _tambahKeKeranjang(
                                               context, watch),

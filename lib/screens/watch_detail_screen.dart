@@ -178,19 +178,20 @@ class WatchDetailScreen extends StatelessWidget {
                 ),
               ),
             if (isAdmin) const SizedBox(height: AppSizes.spacingSm),
-            // Tombol beli tersedia untuk semua pengguna (admin & pelanggan).
-            // Pelanggan dapat memasukkan beberapa produk ke keranjang dulu;
-            // tombol "Beli Langsung" tetap tersedia untuk checkout cepat.
+            // Keranjang khusus Pelanggan. Admin langsung membuat pesanan dari
+            // halaman ini tanpa masuk ke alur keranjang.
             if (!watch.isOutOfStock) ...[
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => _tambahKeKeranjang(context, watch),
-                  icon: const Icon(Icons.add_shopping_cart, size: 20),
-                  label: const Text('Tambah ke Keranjang'),
+              if (!isAdmin) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _tambahKeKeranjang(context, watch),
+                    icon: const Icon(Icons.add_shopping_cart, size: 20),
+                    label: const Text('Tambah ke Keranjang'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSizes.spacingSm),
+                const SizedBox(height: AppSizes.spacingSm),
+              ],
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(

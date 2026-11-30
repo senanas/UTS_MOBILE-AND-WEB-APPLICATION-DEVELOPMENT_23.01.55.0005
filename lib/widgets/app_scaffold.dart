@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../app/constants.dart';
 import '../app/theme.dart';
+import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../screens/cart_screen.dart';
 
@@ -103,24 +104,30 @@ class AppScaffold extends StatelessWidget {
 
   List<NavItem> get _menu => items ?? _navDefault;
 
-  /// Ikon keranjang selalu tersedia di semua halaman utama. badge menunjukkan
-  /// jumlah unit (bukan jumlah baris) supaya pelanggan mudah melihat isi.
+  /// Ikon keranjang HANYA untuk Pelanggan. Admin tetap bisa membuat pesanan
+  /// lewat tombol "Buat Pesanan" di detail produk, tanpa keranjang.
+  /// Badge menunjukkan jumlah unit (bukan jumlah baris).
   List<Widget> _aksiAppBar(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final cart = context.watch<CartProvider>();
-    final daftar = <Widget>[
-      IconButton(
-        tooltip: 'Keranjang Belanja',
-        icon: Badge(
-          isLabelVisible: cart.jumlahItem > 0,
-          label: Text('${cart.jumlahItem}'),
-          child: const Icon(Icons.shopping_cart_outlined),
+    final daftar = <Widget>[];
+
+    if (!auth.isAdmin) {
+      daftar.add(
+        IconButton(
+          tooltip: 'Keranjang Belanja',
+          icon: Badge(
+            isLabelVisible: cart.jumlahItem > 0,
+            label: Text('${cart.jumlahItem}'),
+            child: const Icon(Icons.shopping_cart_outlined),
+          ),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CartScreen()),
+          ),
         ),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CartScreen()),
-        ),
-      ),
-    ];
+      );
+    }
     if (actions != null) daftar.addAll(actions!);
     return daftar;
   }

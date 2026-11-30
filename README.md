@@ -21,7 +21,7 @@ ChronoStore adalah sistem informasi yang membantu pemilik/admin toko jam tangan 
 
 **Pengguna utama:** Admin/pemilik toko jam tangan (CRUD produk, riwayat servis, pengingat). Pengguna sekunder: Pelanggan (katalog, pesan).
 
-**Fitur penjualan:** keranjang belanja persisten, checkout beberapa produk sekaligus, pilihan metode pembayaran (Transfer Bank / E-Wallet / COD), serta konfirmasi pesanan real-time oleh admin.
+**Fitur penjualan:** keranjang belanja persisten khusus Pelanggan, checkout beberapa produk sekaligus, pilihan metode pembayaran (Transfer Bank / E-Wallet / COD), serta konfirmasi pesanan real-time oleh admin.
 
 ## Tautan
 

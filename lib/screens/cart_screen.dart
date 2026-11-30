@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../app/theme.dart';
 import '../models/cart_item.dart';
+import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../utils/date_utils.dart';
 import '../widgets/empty_state.dart';
@@ -25,7 +26,8 @@ class _CartScreenState extends State<CartScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<CartProvider>().muat();
+      if (!mounted || context.read<AuthProvider>().isAdmin) return;
+      context.read<CartProvider>().muat();
     });
   }
 
@@ -59,6 +61,52 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Guard: keranjang khusus Pelanggan. Admin tidak bisa membuka halaman ini
+    // walau rute dipanggil langsung dari kode lama / bookmark browser.
+    final auth = context.watch<AuthProvider>();
+    if (auth.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Keranjang Belanja')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSizes.screenPadding),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline,
+                    size: 48, color: AppColors.textHint),
+                const SizedBox(height: AppSizes.spacingMd),
+                const Text(
+                  'Keranjang hanya untuk Pelanggan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: AppSizes.body,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: AppSizes.spacingSm),
+                const Text(
+                  'Sebagai Admin, buat pesanan langsung dari detail jam tangan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSizes.spacingLg),
+                ElevatedButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Kembali'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final cart = context.watch<CartProvider>();
     final items = cart.items;
 

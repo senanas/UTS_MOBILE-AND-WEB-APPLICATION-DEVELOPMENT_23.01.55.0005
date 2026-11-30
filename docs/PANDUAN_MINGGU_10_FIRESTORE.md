@@ -487,11 +487,13 @@ mengonfirmasi → status `completed`** (atau admin membatalkan → `cancelled`).
 
 Alur belanja sekarang mendukung beberapa produk sekaligus:
 
-1. Di **Dashboard**, **Katalog**, atau **Detail Produk**, tekan
-   **Tambah Keranjang**. Tombol **Beli Langsung** tetap tersedia di halaman
-   detail untuk checkout cepat satu produk.
-2. Ikon keranjang di app bar menampilkan badge jumlah unit. Tekan ikon tersebut
-   untuk membuka **Keranjang Belanja**.
+1. **Khusus Pelanggan:** di **Dashboard**, **Katalog**, atau **Detail Produk**,
+   tekan **Tambah Keranjang**. Tombol **Beli Langsung** tetap tersedia di halaman
+   detail untuk checkout cepat satu produk. Admin tidak melihat tombol dan ikon
+   keranjang; admin membuat pesanan langsung dari detail produk.
+2. Ikon keranjang di app bar Pelanggan menampilkan badge jumlah unit. Tekan ikon
+   tersebut untuk membuka **Keranjang Belanja**. Bila halaman keranjang dibuka
+   oleh Admin, muncul pesan akses ditolak.
 3. Di keranjang, jumlah tiap produk bisa diubah (maksimal sesuai stok), produk
    bisa dihapus, dan subtotal dihitung otomatis. Keranjang tersimpan di
    perangkat melalui `SharedPreferences`, jadi tetap ada setelah browser
@@ -515,7 +517,7 @@ Alur belanja sekarang mendukung beberapa produk sekaligus:
 | `lib/models/cart_item.dart` | Model baris keranjang (denormalisasi produk + stok) |
 | `lib/providers/cart_provider.dart` | State keranjang + persistensi `SharedPreferences` |
 | `lib/screens/cart_screen.dart` | UI keranjang, ubah jumlah, hapus, subtotal |
-| `lib/widgets/app_scaffold.dart` | Ikon keranjang berbadge di semua halaman utama |
+| `lib/widgets/app_scaffold.dart` | Ikon keranjang berbadge hanya pada halaman Pelanggan |
 | `lib/models/payment_method.dart` | Enum dan label metode pembayaran |
 | `lib/models/transaction.dart` | Field `metodePembayaran` (backward compatible) |
 | `lib/screens/transaction_form_screen.dart` | Checkout langsung / dari keranjang + pilihan bayar |
