@@ -92,6 +92,5 @@ service cloud.firestore {
       // Status pesanan hanya diubah admin (mis. menandai selesai / batal).
       allow update: if isAdmin();
       allow delete: if isAdmin();
-    }
-  }
+    }  }
 }

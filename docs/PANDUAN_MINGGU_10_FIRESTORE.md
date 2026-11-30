@@ -81,7 +81,7 @@ service cloud.firestore {
 
     match /transactions/{id} {
       allow read: if masuk() && (isAdmin() || resource.data.id_pengguna == request.auth.uid);
-      allow create: if masuk() && (resource.data == null) &&
+      allow create: if masuk() &&
         (request.resource.data.id_pengguna == request.auth.uid || isAdmin());
       allow update, delete: if isAdmin();
     }
