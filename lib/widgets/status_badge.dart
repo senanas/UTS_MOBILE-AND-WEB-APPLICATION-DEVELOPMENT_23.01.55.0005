@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../app/theme.dart';
+import '../models/transaction.dart';
 import '../models/watch.dart';
 
 /// Badge status untuk garansi, stok, dan servis.
@@ -54,6 +55,31 @@ class StatusBadge extends StatelessWidget {
       color: AppColors.tintGreen,
       textColor: AppColors.onTintGreen,
     );
+  }
+
+  /// Status pesanan: kuning = menunggu konfirmasi, hijau = selesai,
+  /// merah = dibatalkan. Dipakai di riwayat dan halaman Kelola Pesanan.
+  factory StatusBadge.transaksi(TransactionStatus status) {
+    switch (status) {
+      case TransactionStatus.pending:
+        return const StatusBadge(
+          label: 'Menunggu Konfirmasi',
+          color: AppColors.tintAmber,
+          textColor: AppColors.onTintAmber,
+        );
+      case TransactionStatus.completed:
+        return const StatusBadge(
+          label: 'Selesai',
+          color: AppColors.tintGreen,
+          textColor: AppColors.onTintGreen,
+        );
+      case TransactionStatus.cancelled:
+        return const StatusBadge(
+          label: 'Dibatalkan',
+          color: AppColors.tintRed,
+          textColor: AppColors.onTintRed,
+        );
+    }
   }
 
   @override

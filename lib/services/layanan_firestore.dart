@@ -263,7 +263,9 @@ class LayananFirestore implements LayananChronoStore {
         'ongkir': ongkir,
         'total_harga': totalPrice,
         'tanggal': tanggal,
-        'status': TransactionStatus.completed.name,
+        // Pesanan baru selalu MENUNGGU konfirmasi admin. Admin mengubahnya
+        // lewat halaman "Kelola Pesanan" (pending -> selesai / dibatalkan).
+        'status': TransactionStatus.pending.name,
         'dibuat_pada': FieldValue.serverTimestamp(),
       });
       txn.update(_watches.doc(watchId), {'stok': stok - quantity});

@@ -13,6 +13,7 @@ class AppConstants {
   static const String navKatalog = 'Katalog';
   static const String navReminder = 'Pengingat';
   static const String navRiwayat = 'Riwayat';
+  static const String navPesanan = 'Pesanan';
   static const String navPengguna = 'Pengguna';
 
   // Label tombol

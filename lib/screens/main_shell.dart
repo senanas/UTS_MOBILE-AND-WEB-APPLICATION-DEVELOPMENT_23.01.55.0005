@@ -6,6 +6,7 @@ import '../providers/watch_provider.dart';
 import '../services/layanan_chronostore.dart';
 import 'dashboard_screen.dart';
 import 'kelola_pengguna_screen.dart';
+import 'kelola_pesanan_screen.dart';
 import 'login_screen.dart';
 import 'reminder_screen.dart';
 import 'riwayat_transaksi_screen.dart';
@@ -14,7 +15,7 @@ import 'watch_list_screen.dart';
 /// Shell utama setelah login.
 ///
 /// Hak akses dibedakan di sini:
-///   Admin    (0..4): Dashboard · Data Jam · Pengingat · Riwayat · Pengguna
+///   Admin    (0..5): Dashboard · Data Jam · Pengingat · Riwayat · Pesanan · Pengguna
 ///   Pelanggan(0..3): Dashboard · Katalog   · Pengingat · Riwayat
 ///
 /// [kelola_pengguna_screen] menyediakan `navItemsUntuk` yang dipakai setiap
@@ -87,6 +88,10 @@ class _MainShellState extends State<MainShell> {
         return RiwayatTransaksiScreen(navIndex: index, onNavTap: _onNavTap);
       case 4:
         // Halaman ini juga memverifikasi peran sendiri (guard).
+        return KelolaPesananScope(
+          child: KelolaPesananScreen(navIndex: index, onNavTap: _onNavTap),
+        );
+      case 5:
         return KelolaPenggunaScope(
           child: KelolaPenggunaScreen(navIndex: index, onNavTap: _onNavTap),
         );

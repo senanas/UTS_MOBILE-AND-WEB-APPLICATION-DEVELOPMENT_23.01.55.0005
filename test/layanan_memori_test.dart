@@ -75,7 +75,8 @@ void main() {
     expect(transaksi.length, 1);
     expect(transaksi.first.watchName, sebelum.name); // denormalisasi
     expect(transaksi.first.totalPrice, sebelum.price * 2);
-    expect(transaksi.first.status, TransactionStatus.completed);
+    expect(transaksi.first.status, TransactionStatus.pending,
+        reason: 'Pesanan baru menunggu konfirmasi admin');
 
     final sesudah = (await layanan.streamDaftarJam().first)
         .firstWhere((w) => w.id == 'w_1');

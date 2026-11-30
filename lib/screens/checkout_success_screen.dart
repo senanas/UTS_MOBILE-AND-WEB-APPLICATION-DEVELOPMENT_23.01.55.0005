@@ -210,19 +210,19 @@ class CheckoutSuccessScreen extends StatelessWidget {
                   vertical: AppSizes.spacingSm,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.tintGreen,
+                  color: AppColors.tintAmber,
                   borderRadius: BorderRadius.circular(AppSizes.radiusMd),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: const [
-                    Icon(Icons.verified_outlined,
-                        size: 16, color: AppColors.onTintGreen),
+                    Icon(Icons.hourglass_top_outlined,
+                        size: 16, color: AppColors.onTintAmber),
                     SizedBox(width: AppSizes.spacingSm),
                     Text(
-                      'Status: Pesanan Diterima',
+                      'Status: Menunggu Konfirmasi Admin',
                       style: TextStyle(
-                        color: AppColors.onTintGreen,
+                        color: AppColors.onTintAmber,
                         fontSize: AppSizes.caption,
                         fontWeight: FontWeight.w600,
                       ),

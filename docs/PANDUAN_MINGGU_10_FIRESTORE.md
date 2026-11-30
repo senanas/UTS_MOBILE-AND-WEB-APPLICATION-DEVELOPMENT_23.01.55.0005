@@ -436,6 +436,40 @@ firebase deploy --only hosting,firestore:rules --project jam-tangan-490e3
 
 ---
 
+## 8d. Kelola Pesanan (khusus Admin)
+
+Alur pesanan sekarang: **pelanggan checkout → status `pending` → admin
+mengonfirmasi → status `completed`** (atau admin membatalkan → `cancelled`).
+
+### Cara pakai
+
+1. Login sebagai admin → buka tab **Pesanan** (atau tombol **Kelola Pesanan**
+   di Dashboard).
+2. Ringkasan atas menampilkan jumlah **Menunggu / Selesai / Batal**.
+3. Gunakan pencarian (nama, email, produk, ID) dan filter status.
+4. Pada pesanan berstatus *Menunggu Konfirmasi*, tekan **Konfirmasi Pesanan**
+   atau **Batalkan**. Ada dialog konfirmasi sebelum perubahan disimpan.
+5. Status yang sudah diproses bisa dikembalikan ke *Menunggu* lewat tombol
+   **Kembalikan ke Menunggu**.
+6. Pelanggan melihat status terbaru secara real-time pada tab **Riwayat**
+   (stream Firestore), tanpa perlu refresh manual.
+
+> Pesanan yang hanya tersimpan di perangkat (`tersimpanLokal`) ditandai dan
+> **tidak bisa dikonfirmasi** dari halaman ini karena tidak ada dokumen
+> Firestore-nya. Minta pelanggan checkout ulang setelah Rules aktif.
+
+### Berkas terkait
+
+| Berkas | Peran |
+|---|---|
+| `lib/providers/kelola_pesanan_provider.dart` | Stream semua pesanan, statistik, aksi ubah status + rollback saat error |
+| `lib/screens/kelola_pesanan_screen.dart` | UI Kelola Pesanan + scope provider |
+| `lib/widgets/status_badge.dart` | `StatusBadge.transaksi()` (kuning/hijau/merah) |
+| `lib/services/layanan_firestore.dart` | Status awal pesanan = `pending`; `ubahStatusTransaksi` |
+| `firestore.rules` | `allow update: if isAdmin()` pada `transactions/{id}` |
+
+---
+
 ## 9. Masalah umum
 
 | Gejala / pesan | Penyebab | Solusi |

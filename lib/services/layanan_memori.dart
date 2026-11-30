@@ -205,7 +205,8 @@ class LayananMemori implements LayananChronoStore {
       notes: catatan,
       shippingCost: ongkir,
       userId: uid,
-      status: TransactionStatus.completed,
+      // Pesanan baru menunggu konfirmasi admin (sama seperti Firestore).
+      status: TransactionStatus.pending,
       createdAt: sekarang,
     ));
     _jam[idx] = _jam[idx].copyWith(stock: _jam[idx].stock - quantity);

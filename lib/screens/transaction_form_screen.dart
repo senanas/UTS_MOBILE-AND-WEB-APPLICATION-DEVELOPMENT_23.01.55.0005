@@ -125,7 +125,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       notes: _notesController.text.trim(),
       shippingCost: _ongkir,
       userId: user.id,
-      status: TransactionStatus.completed,
+      // Pesanan baru MENUNGGU konfirmasi admin. Status akan diubah menjadi
+      // Selesai / Dibatalkan dari halaman "Kelola Pesanan" (khusus admin).
+      status: TransactionStatus.pending,
       createdAt: now,
     );
 

@@ -192,9 +192,12 @@ class DashboardScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: AppSizes.spacingLg),
-                    Row(
+                    Wrap(
+                      spacing: AppSizes.spacingSm,
+                      runSpacing: AppSizes.spacingSm,
                       children: [
-                        Expanded(
+                        SizedBox(
+                          width: isWide ? 210 : double.infinity,
                           child: ElevatedButton.icon(
                             onPressed: () => Navigator.push(
                               context,
@@ -205,18 +208,22 @@ class DashboardScreen extends StatelessWidget {
                             label: const Text(AppConstants.btnAddWatch),
                           ),
                         ),
-                        const SizedBox(width: AppSizes.spacingSm),
-                        Expanded(
+                        SizedBox(
+                          width: isWide ? 210 : double.infinity,
                           child: OutlinedButton.icon(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const RiwayatTransaksiScreen()),
-                            ),
+                            onPressed: () => onNavTap(4),
+                            icon: const Icon(Icons.shopping_bag_outlined,
+                                size: 20),
+                            label: const Text('Kelola Pesanan'),
+                          ),
+                        ),
+                        SizedBox(
+                          width: isWide ? 210 : double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => onNavTap(3),
                             icon: const Icon(Icons.receipt_long_outlined,
                                 size: 20),
-                            label: const Text('Transaksi'),
+                            label: const Text('Riwayat'),
                           ),
                         ),
                       ],

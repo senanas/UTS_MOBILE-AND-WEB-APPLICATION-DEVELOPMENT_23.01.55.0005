@@ -12,7 +12,7 @@ import '../widgets/empty_state.dart';
 
 /// Daftar tab navigasi berbeda per peran.
 ///
-/// Admin : Dashboard · Data Jam · Pengingat · Riwayat · Pengguna
+/// Admin : Dashboard · Data Jam · Pengingat · Riwayat · Pesanan · Pengguna
 /// Pelanggan: Dashboard · Katalog · Pengingat · Riwayat
 ///
 /// Indeks yang dipakai sama pada bottom navigation (mobile) dan NavigationRail
@@ -39,12 +39,18 @@ List<NavItem> navItemsUntuk({required bool isAdmin}) {
       activeIcon: Icons.receipt_long,
       label: AppConstants.navRiwayat,
     ),
-    if (isAdmin)
+    if (isAdmin) ...[
+      const NavItem(
+        icon: Icons.shopping_bag_outlined,
+        activeIcon: Icons.shopping_bag,
+        label: AppConstants.navPesanan,
+      ),
       const NavItem(
         icon: Icons.group_outlined,
         activeIcon: Icons.group,
         label: AppConstants.navPengguna,
       ),
+    ],
   ];
 }
 
