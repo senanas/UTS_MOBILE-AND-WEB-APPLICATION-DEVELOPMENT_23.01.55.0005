@@ -389,7 +389,7 @@ peran yang tersimpan di `users/{uid}.peran`.
 |---|---|---|
 | Menu navigasi | Dashboard · Data Jam · Pengingat · Riwayat · **Pesanan** | Dashboard · Katalog · Pengingat · Riwayat |
 | Produk | Tambah / ubah / hapus (tombol + FAB) | Hanya lihat & beli |
-| Detail produk | Edit, Catat Servis, Buat Pesanan (Admin) | Beli Sekarang |
+| Detail produk | Edit, Catat Servis, Buat Pesanan (Admin) | Tambah ke Keranjang / Beli Langsung |
 | Riwayat transaksi | **Semua** transaksi semua pelanggan | Hanya transaksi miliknya |
 | Kelola Pesanan | Konfirmasi / batalkan pesanan masuk | Tidak ada akses |
 | Ubah peran akun | Tidak ada menu di aplikasi; ubah `users/{uid}.peran` di Firebase Console | Tidak ada akses |
@@ -480,6 +480,47 @@ mengonfirmasi → status `completed`** (atau admin membatalkan → `cancelled`).
 | `lib/widgets/status_badge.dart` | `StatusBadge.transaksi()` (kuning/hijau/merah) |
 | `lib/services/layanan_firestore.dart` | Status awal pesanan = `pending`; `ubahStatusTransaksi` |
 | `firestore.rules` | `allow update: if isAdmin()` pada `transactions/{id}` |
+
+---
+
+## 8e. Keranjang Belanja & Metode Pembayaran
+
+Alur belanja sekarang mendukung beberapa produk sekaligus:
+
+1. Di **Dashboard**, **Katalog**, atau **Detail Produk**, tekan
+   **Tambah Keranjang**. Tombol **Beli Langsung** tetap tersedia di halaman
+   detail untuk checkout cepat satu produk.
+2. Ikon keranjang di app bar menampilkan badge jumlah unit. Tekan ikon tersebut
+   untuk membuka **Keranjang Belanja**.
+3. Di keranjang, jumlah tiap produk bisa diubah (maksimal sesuai stok), produk
+   bisa dihapus, dan subtotal dihitung otomatis. Keranjang tersimpan di
+   perangkat melalui `SharedPreferences`, jadi tetap ada setelah browser
+   di-refresh.
+4. Tekan **Lanjut Checkout** → isi nama, email, telepon, alamat, kota, kode pos,
+   pilih pengiriman, lalu pilih **Metode Pembayaran**:
+   **Transfer Bank**, **E-Wallet**, atau **COD (Bayar di Tempat)**.
+5. Setiap produk di keranjang menjadi satu dokumen `transactions`. Ongkir
+   hanya dikenakan pada produk pertama supaya totalnya sama dengan ringkasan.
+   Status tiap pesanan tetap `pending` dan dikonfirmasi admin seperti biasa.
+6. Setelah semua pesanan berhasil dibuat, keranjang dikosongkan. Halaman sukses,
+   **Riwayat Transaksi**, dan **Kelola Pesanan** menampilkan metode bayar.
+
+> Metode pembayaran di sini adalah **simulasi untuk tugas UTS** (pilihan dan
+> penyimpanan data), bukan integrasi payment gateway sungguhan.
+
+### Berkas terkait
+
+| Berkas | Peran |
+|---|---|
+| `lib/models/cart_item.dart` | Model baris keranjang (denormalisasi produk + stok) |
+| `lib/providers/cart_provider.dart` | State keranjang + persistensi `SharedPreferences` |
+| `lib/screens/cart_screen.dart` | UI keranjang, ubah jumlah, hapus, subtotal |
+| `lib/widgets/app_scaffold.dart` | Ikon keranjang berbadge di semua halaman utama |
+| `lib/models/payment_method.dart` | Enum dan label metode pembayaran |
+| `lib/models/transaction.dart` | Field `metodePembayaran` (backward compatible) |
+| `lib/screens/transaction_form_screen.dart` | Checkout langsung / dari keranjang + pilihan bayar |
+| `lib/services/layanan_firestore.dart` | Menulis `metode_pembayaran` ke `transactions` |
+| `test/cart_provider_test.dart` | Test keranjang tanpa Firebase |
 
 ---
 

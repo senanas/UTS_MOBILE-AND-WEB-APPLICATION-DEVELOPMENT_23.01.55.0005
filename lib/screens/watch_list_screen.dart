@@ -5,12 +5,12 @@ import '../app/constants.dart';
 import '../app/theme.dart';
 import '../models/watch.dart';
 import '../providers/auth_provider.dart';
+import '../providers/cart_provider.dart';
 import '../providers/watch_provider.dart';
 import '../utils/date_utils.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/product_thumbnail.dart';
-import 'transaction_form_screen.dart';
 import 'watch_detail_screen.dart';
 import 'watch_form_screen.dart';
 
@@ -154,14 +154,8 @@ class WatchListScreen extends StatelessWidget {
                                     ),
                                     onBuy: watch.isOutOfStock
                                         ? null
-                                        : () => Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    TransactionFormScreen(
-                                                        watch: watch),
-                                              ),
-                                            ),
+                                        : () => _tambahKeKeranjang(
+                                              context, watch),
                                     onEdit: isAdmin
                                         ? () => Navigator.push(
                                               context,
@@ -182,6 +176,22 @@ class WatchListScreen extends StatelessWidget {
                           ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _tambahKeKeranjang(BuildContext context, Watch watch) async {
+    final berhasil = await context.read<CartProvider>().tambah(watch);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          berhasil
+              ? '${watch.name} ditambahkan ke keranjang.'
+              : 'Stok ${watch.name} tidak mencukupi.',
+        ),
+        backgroundColor: berhasil ? AppColors.success : AppColors.error,
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -572,9 +582,9 @@ class _CatalogCard extends StatelessWidget {
                         : onBuy != null
                             ? ElevatedButton.icon(
                                 onPressed: onBuy,
-                                icon: const Icon(Icons.shopping_cart_outlined,
+                                icon: const Icon(Icons.add_shopping_cart,
                                     size: 15),
-                                label: const Text('Beli Sekarang',
+                                label: const Text('Tambah Keranjang',
                                     style: TextStyle(fontSize: 12)),
                                 style: ElevatedButton.styleFrom(
                                   padding: EdgeInsets.zero,

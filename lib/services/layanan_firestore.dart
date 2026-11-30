@@ -173,6 +173,7 @@ class LayananFirestore implements LayananChronoStore {
     String kota = '',
     String kodePos = '',
     String catatan = '',
+    String metodePembayaran = '-',
   }) async {
     final tanggal = formatTanggal(DateTime.now());
 
@@ -227,6 +228,7 @@ class LayananFirestore implements LayananChronoStore {
         'kota': kota,
         'kode_pos': kodePos,
         'catatan': catatan,
+        'metode_pembayaran': metodePembayaran,
         'jumlah': quantity,
         'harga_satuan': unitPrice,
         'ongkir': ongkir,
@@ -302,6 +304,7 @@ class LayananFirestore implements LayananChronoStore {
         postalCode: data['kode_pos'] as String? ?? '',
         notes: data['catatan'] as String? ?? '',
         shippingCost: (data['ongkir'] as num?)?.toInt() ?? 0,
+        metodePembayaran: data['metode_pembayaran'] as String? ?? '-',
         userId: data['id_pengguna'] as String? ?? '',
         status: TransactionStatus.values.firstWhere(
           (s) => s.name == data['status'],

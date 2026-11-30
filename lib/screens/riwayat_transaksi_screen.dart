@@ -363,6 +363,9 @@ class _TransaksiCard extends StatelessWidget {
                         : AppDateUtils.formatCurrency(tx.shippingCost)),
                 _DetailRow(label: 'Total Pembayaran',
                     value: AppDateUtils.formatCurrency(tx.totalPrice)),
+                if (tx.punyaMetodePembayaran)
+                  _DetailRow(
+                      label: 'Metode Bayar', value: tx.metodePembayaran),
                 const Divider(),
                 const _Grup(label: 'DATA PEMESAN'),
                 _DetailRow(label: 'Nama', value: tx.customerName),

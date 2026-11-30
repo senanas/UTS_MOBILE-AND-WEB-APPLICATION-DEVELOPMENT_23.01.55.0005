@@ -146,6 +146,7 @@ class _KelolaPesananScreenState extends State<KelolaPesananScreen> {
       return tx.customerName.toLowerCase().contains(kunci) ||
           tx.customerEmail.toLowerCase().contains(kunci) ||
           tx.watchName.toLowerCase().contains(kunci) ||
+          tx.metodePembayaran.toLowerCase().contains(kunci) ||
           tx.id.toLowerCase().contains(kunci);
     }).toList();
 
@@ -575,6 +576,12 @@ class _KartuPesanan extends StatelessWidget {
                 ikon: Icons.note_outlined,
                 label: 'Catatan',
                 nilai: tx.notes,
+              ),
+            if (tx.punyaMetodePembayaran)
+              _Baris(
+                ikon: Icons.payment_outlined,
+                label: 'Bayar',
+                nilai: tx.metodePembayaran,
               ),
             if (tx.tersimpanLokal)
               Container(

@@ -58,6 +58,7 @@ class TransactionProvider extends ChangeNotifier {
     String city = '',
     String postalCode = '',
     String notes = '',
+    String metodePembayaran = '-',
   }) {
     return _layanan.tambahTransaksi(
       uid: userId,
@@ -74,6 +75,7 @@ class TransactionProvider extends ChangeNotifier {
       kota: city,
       kodePos: postalCode,
       catatan: notes,
+      metodePembayaran: metodePembayaran,
     );
   }
 

@@ -132,6 +132,7 @@ class LayananMemori implements LayananChronoStore {
     String kota = '',
     String kodePos = '',
     String catatan = '',
+    String metodePembayaran = '-',
   }) async {
     final tanggal = formatTanggal(DateTime.now());
     final namaJam = watchName.isNotEmpty
@@ -189,6 +190,7 @@ class LayananMemori implements LayananChronoStore {
       postalCode: kodePos,
       notes: catatan,
       shippingCost: ongkir,
+      metodePembayaran: metodePembayaran,
       userId: uid,
       // Pesanan baru menunggu konfirmasi admin (sama seperti Firestore).
       status: TransactionStatus.pending,

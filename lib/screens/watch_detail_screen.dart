@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../app/theme.dart';
 import '../app/constants.dart';
+import '../models/watch.dart';
 import '../providers/auth_provider.dart';
+import '../providers/cart_provider.dart';
 import '../providers/watch_provider.dart';
 import '../utils/date_utils.dart';
 import '../widgets/status_badge.dart';
@@ -177,11 +179,21 @@ class WatchDetailScreen extends StatelessWidget {
               ),
             if (isAdmin) const SizedBox(height: AppSizes.spacingSm),
             // Tombol beli tersedia untuk semua pengguna (admin & pelanggan).
-            // Teks tombol dibedakan supaya alur tiap peran jelas.
-            if (!watch.isOutOfStock)
+            // Pelanggan dapat memasukkan beberapa produk ke keranjang dulu;
+            // tombol "Beli Langsung" tetap tersedia untuk checkout cepat.
+            if (!watch.isOutOfStock) ...[
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
+                  onPressed: () => _tambahKeKeranjang(context, watch),
+                  icon: const Icon(Icons.add_shopping_cart, size: 20),
+                  label: const Text('Tambah ke Keranjang'),
+                ),
+              ),
+              const SizedBox(height: AppSizes.spacingSm),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -190,12 +202,14 @@ class WatchDetailScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.shopping_cart_outlined, size: 20),
+                  icon: const Icon(Icons.shopping_cart_checkout_outlined,
+                      size: 20),
                   label: Text(
-                    isAdmin ? 'Buat Pesanan (Admin)' : 'Beli Sekarang',
+                    isAdmin ? 'Buat Pesanan (Admin)' : 'Beli Langsung',
                   ),
                 ),
               ),
+            ],
             if (watch.isOutOfStock)
               SizedBox(
                 width: double.infinity,
@@ -207,6 +221,22 @@ class WatchDetailScreen extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _tambahKeKeranjang(BuildContext context, Watch watch) async {
+    final berhasil = await context.read<CartProvider>().tambah(watch);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          berhasil
+              ? '${watch.name} ditambahkan ke keranjang.'
+              : 'Stok ${watch.name} tidak mencukupi.',
+        ),
+        backgroundColor: berhasil ? AppColors.success : AppColors.error,
+        duration: const Duration(seconds: 3),
       ),
     );
   }

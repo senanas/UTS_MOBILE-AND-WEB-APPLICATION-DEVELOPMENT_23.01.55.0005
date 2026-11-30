@@ -3,26 +3,45 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/theme.dart';
+import '../models/cart_item.dart';
+import '../models/payment_method.dart';
 import '../models/transaction.dart';
 import '../models/user_account.dart';
 import '../models/watch.dart';
 import '../providers/auth_provider.dart';
+import '../providers/cart_provider.dart';
 import '../providers/transaction_provider.dart';
+import '../providers/watch_provider.dart';
 import '../services/firestore_error.dart';
 import '../services/layanan_chronostore.dart';
 import '../services/transaksi_lokal.dart';
 import '../services/validation_service.dart';
 import '../utils/date_utils.dart';
-import '../widgets/product_thumbnail.dart';
 import 'checkout_success_screen.dart';
 import 'riwayat_transaksi_screen.dart';
 
-/// Halaman checkout: memesan jam tangan dengan data pelanggan lengkap
-/// (nama, email, telepon, alamat pengiriman) dan rincian harga.
+/// Halaman checkout: memesan satu jam (beli langsung) atau beberapa jam dari
+/// keranjang, lengkap dengan data pelanggan, pengiriman, dan metode pembayaran.
 class TransactionFormScreen extends StatefulWidget {
-  final Watch watch;
+  /// Dipakai untuk checkout langsung dari katalog/detail.
+  final Watch? watch;
 
-  const TransactionFormScreen({super.key, required this.watch});
+  /// Dipakai untuk checkout dari keranjang. Bila diisi, [watch] diabaikan.
+  final List<CartItem>? cartItems;
+
+  const TransactionFormScreen({
+    super.key,
+    this.watch,
+    this.cartItems,
+  }) : assert(
+          watch != null || cartItems != null,
+          'Harus menyediakan watch atau cartItems',
+        );
+
+  /// Konstruktor khusus yang lebih jelas dipanggil dari [CartScreen].
+  TransactionFormScreen.dariKeranjang(List<CartItem> items, {super.key})
+      : watch = null,
+        cartItems = List<CartItem>.unmodifiable(items);
 
   @override
   State<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -48,6 +67,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   int _quantity = 1;
   int _ongkir = 15000;
   bool _isSaving = false;
+  MetodePembayaran _metode = MetodePembayaran.transferBank;
 
   // Pilihan pengiriman: (label, biaya, ikon)
   static const _opsiPengiriman = [
@@ -77,7 +97,20 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     super.dispose();
   }
 
-  int get _subtotal => widget.watch.price * _quantity;
+  /// Satu sumber data produk untuk kedua alur (langsung / keranjang).
+  List<CartItem> get _items {
+    final dariKeranjang = widget.cartItems;
+    if (dariKeranjang != null) return dariKeranjang;
+    return [CartItem.fromWatch(widget.watch!, quantity: _quantity)];
+  }
+
+  bool get _dariKeranjang => widget.cartItems != null;
+
+  int get _jumlahUnit =>
+      _items.fold(0, (sum, item) => sum + item.quantity);
+
+  int get _subtotal => _items.fold(0, (sum, item) => sum + item.subtotal);
+
   int get _total => _subtotal + _ongkir;
 
   Future<void> _submit() async {
@@ -106,14 +139,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
     setState(() => _isSaving = true);
     final now = DateTime.now();
+    final items = _items;
 
-    // Objek pesanan dipakai bersama untuk cadangan lokal & halaman sukses.
-    final pesanan = Transaction(
+    // Ringkasan dipakai halaman sukses. Untuk checkout keranjang, total di sini
+    // adalah akumulasi seluruh produk + ongkir sekali (bukan per produk).
+    final pesananRingkas = Transaction(
       id: 'lokal_${now.microsecondsSinceEpoch}',
-      watchId: widget.watch.id,
-      watchName: widget.watch.name,
-      quantity: _quantity,
-      unitPrice: widget.watch.price,
+      watchId: items.first.watchId,
+      watchName: _dariKeranjang
+          ? '${items.length} produk dari keranjang'
+          : items.first.name,
+      quantity: _jumlahUnit,
+      unitPrice: _subtotal,
       totalPrice: _total,
       transactionDate: now,
       customerName: _nameController.text.trim(),
@@ -124,6 +161,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       postalCode: _postalController.text.trim(),
       notes: _notesController.text.trim(),
       shippingCost: _ongkir,
+      metodePembayaran: _metode.label,
       userId: user.id,
       // Pesanan baru MENUNGGU konfirmasi admin. Status akan diubah menjadi
       // Selesai / Dibatalkan dari halaman "Kelola Pesanan" (khusus admin).
@@ -131,73 +169,135 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       createdAt: now,
     );
 
-    // Status diubah tepat sekali di bawah, berhasil atau gagal, supaya tombol
-    // tidak pernah macet dalam keadaan "Memproses...".
     var berhasil = false;
     var tersimpanLokal = false;
     Object? galat;
 
-    try {
-      // 1. Coba tulis ke Cloud Firestore (sumber utama, Minggu 10).
-      //    Timeout mencegah tombol disable selamanya bila jaringan menggantung.
-      await txProv
-          .create(
-        watchId: widget.watch.id,
-        watchName: widget.watch.name,
-        quantity: _quantity,
-        unitPrice: widget.watch.price,
-        totalPrice: _total,
-        ongkir: _ongkir,
-        customerName: _nameController.text.trim(),
-        email: _emailController.text.trim(),
-        phone: _phoneController.text.trim(),
-        address: _addressController.text.trim(),
-        city: _cityController.text.trim(),
-        postalCode: _postalController.text.trim(),
-        notes: _notesController.text.trim(),
-        userId: user.id,
-      )
-          .timeout(
-        const Duration(seconds: 20),
-        onTimeout: () =>
-            throw const FormatException('Firestore tidak merespons (timeout)'),
-      );
-      berhasil = true;
-    } on FirebaseException catch (e) {
-      // 2. Rules belum publish / offline → simpan cadangan di perangkat supaya
-      //    checkout tetap selesai dan pesanan tetap muncul di riwayat.
-      if (e.code == 'permission-denied' || e.code == 'unavailable') {
-        debugPrint('Firestore menolak tulis (${e.code}); simpan lokal.');
-        try {
-          await TransaksiLokal.simpan(
-            pesanan.copyWith(tersimpanLokal: true),
-          );
-          tersimpanLokal = true;
-          berhasil = true;
-        } catch (e2) {
-          galat = e2;
-        }
-      } else {
-        debugPrint('Gagal menyimpan transaksi: $e');
-        galat = e;
-      }
-    } on TransaksiBentrokException catch (e) {
-      galat = e;
-    } on StokTidakCukupException catch (e) {
-      galat = e;
-    } catch (e) {
-      // Error tak terduga juga dicadangkan lokal agar checkout tidak gagal.
-      debugPrint('Gagal menyimpan transaksi: $e');
+    // Validasi awal untuk keranjang: cek stok & duplikat sebelum menulis apa pun
+    // supaya pelanggan tidak mendapat pesanan parsial bila satu barang bermasalah.
+    if (_dariKeranjang) {
       try {
-        await TransaksiLokal.simpan(
-          pesanan.copyWith(tersimpanLokal: true),
-        );
-        tersimpanLokal = true;
-        berhasil = true;
-      } catch (e2) {
-        galat = e2;
+        final layanan = context.read<LayananChronoStore>();
+        final watchProv = context.read<WatchProvider>();
+        final riwayat = await layanan.streamTransaksiSaya(user.id).first;
+        bool hariIni(DateTime t) =>
+            t.year == now.year && t.month == now.month && t.day == now.day;
+
+        for (final item in items) {
+          final stokTerkini = watchProv.getById(item.watchId)?.stock ?? item.stock;
+          if (stokTerkini < item.quantity) {
+            throw StokTidakCukupException(
+              'Stok ${item.name} tinggal $stokTerkini unit.',
+            );
+          }
+          final bentrok = riwayat.any((t) =>
+              t.watchId == item.watchId &&
+              hariIni(t.transactionDate) &&
+              t.status != TransactionStatus.cancelled);
+          if (bentrok) {
+            throw TransaksiBentrokException(
+              '${item.name} sudah Anda pesan hari ini.',
+            );
+          }
+        }
+      } catch (e) {
+        // Stream error tidak boleh memblokir checkout; layanan akan mengecek
+        // ulang saat menulis dan mengembalikan error yang lebih spesifik.
+        if (e is StokTidakCukupException || e is TransaksiBentrokException) {
+          galat = e;
+          if (mounted) setState(() => _isSaving = false);
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(e.toString()),
+              backgroundColor: AppColors.error,
+            ),
+          );
+          return;
+        }
+        debugPrint('Validasi awal keranjang dilewati: $e');
       }
     }
+
+    // Satu dokumen Firestore per produk. Ongkir hanya dikenakan pada produk
+    // pertama supaya total keseluruhan tetap sama seperti ringkasan keranjang.
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
+      final ongkirItem = i == 0 ? _ongkir : 0;
+      final pesananItem = pesananRingkas.copyWith(
+        id: 'lokal_${now.microsecondsSinceEpoch}_$i',
+        watchId: item.watchId,
+        watchName: item.name,
+        quantity: item.quantity,
+        unitPrice: item.price,
+        totalPrice: item.subtotal + ongkirItem,
+        shippingCost: ongkirItem,
+      );
+
+      try {
+        await txProv
+            .create(
+          watchId: item.watchId,
+          watchName: item.name,
+          quantity: item.quantity,
+          unitPrice: item.price,
+          totalPrice: item.subtotal + ongkirItem,
+          ongkir: ongkirItem,
+          customerName: _nameController.text.trim(),
+          email: _emailController.text.trim(),
+          phone: _phoneController.text.trim(),
+          address: _addressController.text.trim(),
+          city: _cityController.text.trim(),
+          postalCode: _postalController.text.trim(),
+          notes: _notesController.text.trim(),
+          userId: user.id,
+          metodePembayaran: _metode.label,
+        )
+            .timeout(
+          const Duration(seconds: 20),
+          onTimeout: () =>
+              throw const FormatException('Firestore tidak merespons (timeout)'),
+        );
+      } on FirebaseException catch (e) {
+        // Rules belum publish / offline → simpan cadangan di perangkat supaya
+        // checkout tetap selesai dan pesanan tetap muncul di riwayat.
+        if (e.code == 'permission-denied' || e.code == 'unavailable') {
+          debugPrint('Firestore menolak tulis (${e.code}); simpan lokal.');
+          try {
+            await TransaksiLokal.simpan(
+              pesananItem.copyWith(tersimpanLokal: true),
+            );
+            tersimpanLokal = true;
+          } catch (e2) {
+            galat = e2;
+            break;
+          }
+        } else {
+          debugPrint('Gagal menyimpan transaksi: $e');
+          galat = e;
+          break;
+        }
+      } on TransaksiBentrokException catch (e) {
+        galat = e;
+        break;
+      } on StokTidakCukupException catch (e) {
+        galat = e;
+        break;
+      } catch (e) {
+        // Error tak terduga juga dicadangkan lokal agar checkout tidak gagal.
+        debugPrint('Gagal menyimpan transaksi: $e');
+        try {
+          await TransaksiLokal.simpan(
+            pesananItem.copyWith(tersimpanLokal: true),
+          );
+          tersimpanLokal = true;
+        } catch (e2) {
+          galat = e2;
+          break;
+        }
+      }
+    }
+
+    if (galat == null) berhasil = true;
 
     if (!mounted) return;
     setState(() => _isSaving = false);
@@ -216,13 +316,22 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       return;
     }
 
-    // Buka halaman konfirmasi "Transaksi Berhasil" dengan detail pesanan.
+    // Keranjang hanya dikosongkan setelah semua pesanan berhasil dibuat.
+    if (_dariKeranjang) {
+      try {
+        await context.read<CartProvider>().bersihkan();
+      } catch (e) {
+        debugPrint('Gagal mengosongkan keranjang: $e');
+      }
+    }
+
+    // Buka halaman konfirmasi "Transaksi Berhasil" dengan ringkasan pesanan.
     if (!mounted) return;
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CheckoutSuccessScreen(
-          transaksi: pesanan.copyWith(tersimpanLokal: tersimpanLokal),
+          transaksi: pesananRingkas.copyWith(tersimpanLokal: tersimpanLokal),
         ),
       ),
     );
@@ -289,8 +398,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildSectionTitle(Icons.shopping_bag_outlined, 'Produk Pesanan'),
-              _buildProductCard(),
+              _buildSectionTitle(
+                Icons.shopping_bag_outlined,
+                _dariKeranjang ? 'Produk dari Keranjang' : 'Produk Pesanan',
+              ),
+              _buildProductList(),
               const SizedBox(height: AppSizes.spacingLg),
 
               _buildSectionTitle(Icons.person_outline, 'Data Pemesan'),
@@ -377,9 +489,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ),
               const SizedBox(height: AppSizes.spacingLg),
 
-              _buildSectionTitle(Icons.numbers, 'Jumlah'),
-              _buildQuantityRow(),
-              const SizedBox(height: AppSizes.spacingLg),
+              if (!_dariKeranjang) ...[
+                _buildSectionTitle(Icons.numbers, 'Jumlah'),
+                _buildQuantityRow(),
+                const SizedBox(height: AppSizes.spacingLg),
+              ],
 
               _buildSectionTitle(
                   Icons.local_shipping_outlined, 'Metode Pengiriman'),
@@ -429,6 +543,77 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                             ),
                           ),
                           const SizedBox(width: AppSizes.spacingSm),
+                          Icon(
+                            selected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: AppSizes.spacingLg),
+
+              _buildSectionTitle(Icons.payment_outlined, 'Metode Pembayaran'),
+              Column(
+                children: MetodePembayaran.values.map((metode) {
+                  final selected = _metode == metode;
+                  final ikon = switch (metode) {
+                    MetodePembayaran.transferBank =>
+                      Icons.account_balance_outlined,
+                    MetodePembayaran.eWallet =>
+                      Icons.account_balance_wallet_outlined,
+                    MetodePembayaran.cod => Icons.money_outlined,
+                  };
+                  return InkWell(
+                    onTap: () => setState(() => _metode = metode),
+                    borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSizes.spacingMd,
+                        vertical: AppSizes.spacingSm,
+                      ),
+                      margin: const EdgeInsets.only(bottom: AppSizes.spacingSm),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primaryLight
+                            : AppColors.surface,
+                        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                        border: Border.all(
+                          color:
+                              selected ? AppColors.primary : AppColors.border,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(ikon, color: AppColors.primary, size: 20),
+                          const SizedBox(width: AppSizes.spacingSm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  metode.label,
+                                  style: const TextStyle(
+                                    fontSize: AppSizes.caption,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  metode.deskripsi,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                           Icon(
                             selected
                                 ? Icons.radio_button_checked
@@ -512,64 +697,84 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
   }
 
-  Widget _buildProductCard() {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 108,
-            height: 108,
-            child: ProductThumbnail(
-              watch: widget.watch,
-              height: 108,
-              showStockBadge: false,
+  Widget _buildProductList() {
+    return Column(
+      children: [
+        for (final item in _items)
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Row(
+              children: [
+                Container(
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    color: AppColors.tintAmber,
+                    borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: item.imageUrl != null
+                      ? Image.network(
+                          item.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.watch,
+                            color: AppColors.primary,
+                            size: 36,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.watch,
+                          color: AppColors.primary,
+                          size: 36,
+                        ),
+                ),
+                const SizedBox(width: AppSizes.spacingMd),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: AppSizes.cardPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          style: const TextStyle(
+                            fontSize: AppSizes.body,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${item.brand} • ${item.model}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${AppDateUtils.formatCurrency(item.price)} × ${item.quantity}',
+                          style: const TextStyle(
+                            fontSize: AppSizes.caption,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Subtotal: ${AppDateUtils.formatCurrency(item.subtotal)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: AppSizes.spacingMd),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(right: AppSizes.cardPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.watch.name,
-                    style: const TextStyle(
-                      fontSize: AppSizes.body,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${widget.watch.brand} • ${widget.watch.model}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    AppDateUtils.formatCurrency(widget.watch.price),
-                    style: const TextStyle(
-                      fontSize: AppSizes.caption,
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    'Stok: ${widget.watch.stock} unit',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -624,7 +829,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             ),
           ),
           IconButton(
-            onPressed: _quantity < widget.watch.stock
+            onPressed: _quantity < (widget.watch?.stock ?? 0)
                 ? () => setState(() => _quantity++)
                 : null,
             icon: const Icon(Icons.add_circle_outline),
@@ -645,11 +850,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       ),
       child: Column(
         children: [
-          _barisHarga('Subtotal ($_quantity x ${AppDateUtils.formatCurrency(widget.watch.price)})',
+          _barisHarga('Subtotal ($_jumlahUnit unit)',
               AppDateUtils.formatCurrency(_subtotal)),
           const SizedBox(height: AppSizes.spacingSm),
           _barisHarga('Ongkos Kirim',
               _ongkir == 0 ? 'Gratis' : AppDateUtils.formatCurrency(_ongkir)),
+          const SizedBox(height: AppSizes.spacingSm),
+          _barisHarga('Metode Pembayaran', _metode.label),
           const Divider(color: AppColors.primaryDark),
           _barisHarga('Total Pembayaran', AppDateUtils.formatCurrency(_total),
               bold: true),

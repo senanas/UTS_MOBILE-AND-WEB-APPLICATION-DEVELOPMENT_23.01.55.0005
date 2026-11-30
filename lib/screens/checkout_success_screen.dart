@@ -154,14 +154,24 @@ class CheckoutSuccessScreen extends StatelessWidget {
               _InfoBaris(
                 label: 'Subtotal',
                 value: AppDateUtils.formatCurrency(
-                    transaksi.unitPrice * transaksi.quantity),
+                    transaksi.totalPrice - transaksi.shippingCost),
               ),
+              if (transaksi.quantity == 1)
+                _InfoBaris(
+                  label: 'Harga Satuan',
+                  value: AppDateUtils.formatCurrency(transaksi.unitPrice),
+                ),
               _InfoBaris(
                 label: 'Ongkir',
                 value: transaksi.shippingCost == 0
                     ? 'Gratis'
                     : AppDateUtils.formatCurrency(transaksi.shippingCost),
               ),
+              if (transaksi.punyaMetodePembayaran)
+                _InfoBaris(
+                  label: 'Metode Bayar',
+                  value: transaksi.metodePembayaran,
+                ),
               _InfoBaris(
                 label: 'Total',
                 value: AppDateUtils.formatCurrency(transaksi.totalPrice),

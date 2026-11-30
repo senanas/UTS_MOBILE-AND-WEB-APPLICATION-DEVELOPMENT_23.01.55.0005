@@ -6,6 +6,7 @@ import '../app/constants.dart';
 import '../models/user_account.dart';
 import '../models/watch.dart';
 import '../providers/auth_provider.dart';
+import '../providers/cart_provider.dart';
 import '../providers/watch_provider.dart';
 import '../providers/service_provider.dart';
 import '../services/layanan_chronostore.dart';
@@ -13,7 +14,6 @@ import '../utils/date_utils.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/product_thumbnail.dart';
 import 'watch_form_screen.dart';
-import 'transaction_form_screen.dart';
 import 'riwayat_transaksi_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -25,6 +25,22 @@ class DashboardScreen extends StatelessWidget {
     required this.navIndex,
     required this.onNavTap,
   });
+
+  Future<void> _tambahKeKeranjang(BuildContext context, Watch watch) async {
+    final berhasil = await context.read<CartProvider>().tambah(watch);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          berhasil
+              ? '${watch.name} ditambahkan ke keranjang.'
+              : 'Stok ${watch.name} tidak mencukupi.',
+        ),
+        backgroundColor: berhasil ? AppColors.success : AppColors.error,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -337,13 +353,7 @@ class DashboardScreen extends StatelessWidget {
                                 watch: w,
                                 onTap: () => onNavTap(1),
                                 onBuy: !w.isOutOfStock
-                                    ? () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                TransactionFormScreen(watch: w),
-                                          ),
-                                        )
+                                    ? () => _tambahKeKeranjang(context, w)
                                     : null,
                               );
                             },
@@ -639,7 +649,7 @@ class _ProductCard extends StatelessWidget {
                         onPressed: onBuy,
                         icon: const Icon(Icons.shopping_cart_outlined,
                             size: 14),
-                        label: const Text('Beli',
+                        label: const Text('+ Keranjang',
                             style: TextStyle(fontSize: 12)),
                         style: ElevatedButton.styleFrom(
                           padding: EdgeInsets.zero,

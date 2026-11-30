@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jam_tangan/models/payment_method.dart';
 import 'package:jam_tangan/models/transaction.dart';
 import 'package:jam_tangan/models/user_account.dart';
 import 'package:jam_tangan/services/layanan_chronostore.dart';
@@ -200,6 +201,7 @@ void main() {
       kota: 'Bandung',
       kodePos: '40123',
       catatan: 'Tolong dibungkus rapi',
+      metodePembayaran: MetodePembayaran.eWallet.label,
     );
 
     final tx = (await layanan.streamTransaksiSaya('uid-checkout').first).single;
@@ -213,6 +215,8 @@ void main() {
     expect(tx.shippingCost, 15000);
     expect(tx.totalPrice, 3515000);
     expect(tx.alamatLengkap, contains('Bandung'));
+    expect(tx.metodePembayaran, MetodePembayaran.eWallet.label);
+    expect(tx.punyaMetodePembayaran, true);
   });
 
   test('Model transaksi menyimpan flag tersimpanLokal (round-trip)', () {
@@ -228,12 +232,14 @@ void main() {
       userId: 'uid',
       status: TransactionStatus.completed,
       shippingCost: 15000,
+      metodePembayaran: MetodePembayaran.cod.label,
       tersimpanLokal: true,
     );
     final hasil = Transaction.fromMap(tx.toMap());
     expect(hasil.tersimpanLokal, true);
     expect(hasil.totalPrice, 3515000);
     expect(hasil.shippingCost, 15000);
+    expect(hasil.metodePembayaran, MetodePembayaran.cod.label);
   });
 
   test('Stream bersifat real-time setelah ada perubahan data', () async {

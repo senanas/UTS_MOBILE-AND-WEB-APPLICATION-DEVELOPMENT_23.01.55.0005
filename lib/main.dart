@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'app/theme.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/cart_provider.dart';
 import 'providers/service_provider.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/watch_provider.dart';
@@ -52,6 +53,7 @@ class ChronoStoreApp extends StatelessWidget {
           create: (ctx) =>
               WatchProvider(layanan: ctx.read<LayananChronoStore>()),
         ),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ServiceProvider()),
         ChangeNotifierProvider(
           create: (ctx) =>

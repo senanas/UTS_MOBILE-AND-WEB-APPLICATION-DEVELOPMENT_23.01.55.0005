@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../app/constants.dart';
 import '../app/theme.dart';
+import '../providers/cart_provider.dart';
+import '../screens/cart_screen.dart';
 
 /// Daftar menu navigasi berdasarkan peran.
 ///
@@ -100,9 +103,31 @@ class AppScaffold extends StatelessWidget {
 
   List<NavItem> get _menu => items ?? _navDefault;
 
+  /// Ikon keranjang selalu tersedia di semua halaman utama. badge menunjukkan
+  /// jumlah unit (bukan jumlah baris) supaya pelanggan mudah melihat isi.
+  List<Widget> _aksiAppBar(BuildContext context) {
+    final cart = context.watch<CartProvider>();
+    final daftar = <Widget>[
+      IconButton(
+        tooltip: 'Keranjang Belanja',
+        icon: Badge(
+          isLabelVisible: cart.jumlahItem > 0,
+          label: Text('${cart.jumlahItem}'),
+          child: const Icon(Icons.shopping_cart_outlined),
+        ),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CartScreen()),
+        ),
+      ),
+    ];
+    if (actions != null) daftar.addAll(actions!);
+    return daftar;
+  }
+
   Widget _buildNarrow(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
+      appBar: AppBar(title: Text(title), actions: _aksiAppBar(context)),
       body: body,
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: BottomNavigationBar(
@@ -121,7 +146,7 @@ class AppScaffold extends StatelessWidget {
 
   Widget _buildWide(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
+      appBar: AppBar(title: Text(title), actions: _aksiAppBar(context)),
       body: Row(
         children: [
           NavigationRail(

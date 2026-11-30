@@ -50,6 +50,10 @@ class Transaction {
   /// Ongkos kirim yang dipilih saat checkout.
   final int shippingCost;
 
+  /// Metode pembayaran yang dipilih pelanggan (label siap tampil).
+  /// Nilai `'-'` dipakai transaksi lama yang belum punya field ini.
+  final String metodePembayaran;
+
   /// True bila pesanan hanya tersimpan di perangkat karena Firestore menolak
   /// tulis (Rules belum publish / offline). Dipakai badge di halaman riwayat.
   final bool tersimpanLokal;
@@ -73,6 +77,7 @@ class Transaction {
     this.postalCode = '',
     this.notes = '',
     this.shippingCost = 0,
+    this.metodePembayaran = '-',
     this.tersimpanLokal = false,
   });
 
@@ -85,6 +90,10 @@ class Transaction {
     ];
     return bagian.where((s) => s.trim().isNotEmpty).join(', ');
   }
+
+  /// True bila dokumen memiliki metode pembayaran yang bisa ditampilkan.
+  bool get punyaMetodePembayaran =>
+      metodePembayaran.isNotEmpty && metodePembayaran != '-';
 
   Transaction copyWith({
     String? id,
@@ -105,6 +114,7 @@ class Transaction {
     String? postalCode,
     String? notes,
     int? shippingCost,
+    String? metodePembayaran,
     bool? tersimpanLokal,
   }) {
     return Transaction(
@@ -126,6 +136,7 @@ class Transaction {
       postalCode: postalCode ?? this.postalCode,
       notes: notes ?? this.notes,
       shippingCost: shippingCost ?? this.shippingCost,
+      metodePembayaran: metodePembayaran ?? this.metodePembayaran,
       tersimpanLokal: tersimpanLokal ?? this.tersimpanLokal,
     );
   }
@@ -150,6 +161,7 @@ class Transaction {
       'postalCode': postalCode,
       'notes': notes,
       'shippingCost': shippingCost,
+      'metodePembayaran': metodePembayaran,
       'tersimpanLokal': tersimpanLokal,
     };
   }
@@ -179,6 +191,7 @@ class Transaction {
       postalCode: map['postalCode'] as String? ?? '',
       notes: map['notes'] as String? ?? '',
       shippingCost: (map['shippingCost'] as num?)?.toInt() ?? 0,
+      metodePembayaran: map['metodePembayaran'] as String? ?? '-',
       tersimpanLokal: map['tersimpanLokal'] as bool? ?? false,
     );
   }

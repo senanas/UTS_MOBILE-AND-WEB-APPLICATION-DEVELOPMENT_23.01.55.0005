@@ -79,6 +79,7 @@ abstract class LayananChronoStore {
     String kota = '',
     String kodePos = '',
     String catatan = '',
+    String metodePembayaran = '-',
   });
 
   /// Hanya transaksi milik pengguna yang sedang login (isolasi antar akun).
