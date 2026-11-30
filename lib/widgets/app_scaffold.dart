@@ -3,12 +3,51 @@ import 'package:flutter/material.dart';
 import '../app/constants.dart';
 import '../app/theme.dart';
 
+/// Daftar menu navigasi berdasarkan peran.
+///
+/// Admin    : Dashboard · Data Jam · Pengingat · Riwayat · Pesanan
+/// Pelanggan: Dashboard · Katalog   · Pengingat · Riwayat
+///
+/// Indeks yang sama dipakai bottom navigation (mobile) dan NavigationRail
+/// (web), sehingga satu angka selalu berarti halaman yang sama di kedua
+/// layout. Halaman **Kelola Pengguna sudah dihapus** dan tidak muncul lagi.
+List<NavItem> navItemsUntuk({required bool isAdmin}) {
+  return [
+    const NavItem(
+      icon: Icons.dashboard_outlined,
+      activeIcon: Icons.dashboard,
+      label: AppConstants.navDashboard,
+    ),
+    NavItem(
+      icon: Icons.watch_outlined,
+      activeIcon: Icons.watch,
+      label: isAdmin ? AppConstants.navWatchList : AppConstants.navKatalog,
+    ),
+    const NavItem(
+      icon: Icons.notifications_outlined,
+      activeIcon: Icons.notifications,
+      label: AppConstants.navReminder,
+    ),
+    const NavItem(
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long,
+      label: AppConstants.navRiwayat,
+    ),
+    if (isAdmin)
+      const NavItem(
+        icon: Icons.shopping_bag_outlined,
+        activeIcon: Icons.shopping_bag,
+        label: AppConstants.navPesanan,
+      ),
+  ];
+}
+
 /// Wrapper layout yang menampilkan bottom navigation (mobile)
 /// atau sidebar (web/tablet) berdasarkan lebar layar.
 ///
-/// Daftar menu DIISI OLEH PEMANGGIL lewat [items] (lihat `navItemsUntuk`),
-/// supaya pelanggan tidak melihat menu khusus admin seperti "Pengguna".
-/// Bila [items] null, dipakai menu default 4 tab (tanpa Kelola Pengguna).
+/// Daftar menu DIISI OLEH PEMANGGIL lewat [items] (lihat [navItemsUntuk]),
+/// supaya pelanggan tidak melihat menu khusus admin seperti "Pesanan".
+/// Bila [items] null, dipakai menu default 4 tab.
 class AppScaffold extends StatelessWidget {
   final String title;
   final Widget body;

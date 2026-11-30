@@ -504,7 +504,7 @@ Alasannya: `admin@chronostore.id / admin123` itu akun `MockData`, **tidak ada di
   }
 ```
 
-> **Pembaruan (Minggu 10):** `SegmentedButton` "Daftar sebagai" sudah **dihapus** dari form pendaftaran. Semua akun yang daftar otomatis menjadi **Pelanggan**. Akun Admin diperoleh dari `admin@chronostore.com` (bootstrap) atau dipromosikan oleh admin lewat halaman **Kelola Pengguna**. Login tetap seperti biasa dengan email + kata sandi.
+> **Pembaruan (Minggu 10):** `SegmentedButton` "Daftar sebagai" sudah **dihapus** dari form pendaftaran. Semua akun yang daftar otomatis menjadi **Pelanggan**. Akun Admin diperoleh dari `admin@chronostore.com` (bootstrap); akun lain diatur lewat Firebase Console. Halaman **Kelola Pengguna** juga sudah dihapus. Login tetap seperti biasa dengan email + kata sandi.
 
 > `onPressed: auth.isLoading ? null : _submit` tidak perlu diubah; method `async` tetap bisa dipakai di sini. Tombol otomatis nonaktif selama menunggu jawaban Firebase (`_isLoading`), sesuai modul.
 

@@ -382,36 +382,40 @@ Git Credential Manager membuka browser, atau pakai Personal Access Token.
 Aplikasi sekarang membedakan menu, aksi, dan data yang terlihat berdasarkan
 peran yang tersimpan di `users/{uid}.peran`.
 
+> **Pembaruan:** halaman **Kelola Pengguna** sudah **dihapus**. Login admin,
+> Kelola Pesanan, dan fitur admin lainnya tetap berfungsi seperti biasa.
+
 | Aspek | Admin | Pelanggan |
 |---|---|---|
-| Menu navigasi | Dashboard · Data Jam · Pengingat · Riwayat · **Pengguna** | Dashboard · Katalog · Pengingat · Riwayat |
+| Menu navigasi | Dashboard · Data Jam · Pengingat · Riwayat · **Pesanan** | Dashboard · Katalog · Pengingat · Riwayat |
 | Produk | Tambah / ubah / hapus (tombol + FAB) | Hanya lihat & beli |
 | Detail produk | Edit, Catat Servis, Buat Pesanan (Admin) | Beli Sekarang |
 | Riwayat transaksi | **Semua** transaksi semua pelanggan | Hanya transaksi miliknya |
-| Kelola Pengguna | Promosi/demosi peran akun lain | Tidak ada akses (halaman terkunci) |
+| Kelola Pesanan | Konfirmasi / batalkan pesanan masuk | Tidak ada akses |
+| Ubah peran akun | Tidak ada menu di aplikasi; ubah `users/{uid}.peran` di Firebase Console | Tidak ada akses |
 | Firestore Rules | Akses tulis penuh | Hanya pesanan milik sendiri, tidak bisa ubah produk/peran |
 
-### Cara kerja "Kelola Pengguna"
+### Akun Admin
 
-1. Login sebagai `admin@chronostore.com`.
-2. Buka tab **Pengguna** → kartu ringkasan menunjukkan jumlah Admin & Pelanggan.
-3. Cari nama/email → tekan **Jadikan Admin** atau **Jadikan Pelanggan**.
-4. Konfirmasi → field `peran` dokumen `users/{uid}` langsung diperbarui.
-5. Akun tersebut harus **logout lalu login kembali** agar menu barunya aktif
-   (peran dibaca ulang saat login dan saat refresh browser).
+1. Login sebagai `admin@chronostore.com` seperti biasa dengan email + kata sandi.
+2. Menu yang muncul: **Dashboard · Data Jam · Pengingat · Riwayat · Pesanan**.
+3. Untuk menambah admin lain, buka Firebase Console → Firestore →
+   `users/{uid}` → ubah field `peran` menjadi `admin`, lalu akun tersebut
+   **logout dan login kembali**.
+4. Email pada `AppConstants.emailAdmin` (`admin@chronostore.com`) selalu
+   dipaksa Admin setiap login sebagai pengaman agar tidak terkunci dari aplikasi.
 
-> Admin tidak diturunkan otomatis: email pada `AppConstants.emailAdmin`
-> (`admin@chronostore.com`) selalu dipaksa Admin setiap login sebagai
-> pengaman agar tidak terkunci dari aplikasi.
+> Tab **Pengguna** sengaja tidak ditampilkan lagi, baik untuk Admin maupun
+> Pelanggan. Pendaftaran publik tetap otomatis membuat akun **Pelanggan**.
 
 ### Kode utama fitur ini
 
 | Berkas | Peran |
 |---|---|
 | `lib/services/kebijakan_peran.dart` | Aturan tunggal penentuan peran (bootstrap admin) |
-| `lib/providers/kelola_akun_provider.dart` | Stream daftar pengguna + aksi ubah peran |
-| `lib/screens/kelola_pengguna_screen.dart` | Halaman Kelola Pengguna + menu per-peran (`navItemsUntuk`) |
-| `lib/widgets/app_scaffold.dart` | Menerima daftar menu dari pemanggil |
+| `lib/app/constants.dart` | Email bootstrap & label menu navigasi |
+| `lib/widgets/app_scaffold.dart` | `navItemsUntuk` + layout navigasi per peran |
+| `lib/screens/main_shell.dart` | Memilih halaman sesuai indeks menu |
 | `firestore.rules` | Penegakan hak akses di sisi server |
 
 ---
@@ -491,12 +495,12 @@ mengonfirmasi → status `completed`** (atau admin membatalkan → `cancelled`).
 | Daftar jam kosong padahal collection sudah terisi | Stream sempat `permission-denied` sebelum login | Sudah diatasi dengan `asyncExpand` pada `authStateChanges()`; lakukan **hot restart `R`** setelah publish Rules |
 | `Widget test gagal karena Firebase` | Test memanggil `FirebaseFirestore.instance` | Injeksi `LayananMemori()` (sudah dipakai di `test/layanan_memori_test.dart`) |
 | Sapaan masih nama lama | `users/{uid}` belum terbentuk karena akun dibuat sebelum Minggu 10 | Keluar lalu masuk kembali; `simpanProfilSaatLogin` akan membuat dokumennya |
-| Tetap tampil `(Pelanggan)` walau daftar sebagai Admin — terutama `admin@chronostore.com` | Akun lama punya dokumen `users/{uid}` dengan `peran: pelanggan` dan cache lokal ikut `pelanggan`, sehingga syarat perbaikan lama (cache admin) tidak pernah terpenuhi | Sekarang `AppConstants.emailAdmin` memaksa email itu jadi **Admin** setiap login; dokumen Firestore diperbaiki otomatis (self-heal), cache disinkronkan, dan perbaikan tetap terjadi walau Rules belum dipublish. Email lain mengikuti pilihan saat daftar / nilai Firestore. |
+| Tetap tampil `(Pelanggan)` walau login sebagai `admin@chronostore.com` | Akun lama punya dokumen `users/{uid}` dengan `peran: pelanggan` dan cache lokal ikut `pelanggan` | Sekarang `AppConstants.emailAdmin` memaksa email itu jadi **Admin** setiap login; dokumen Firestore dan cache disinkronkan otomatis. Email lain mengikuti nilai `peran` di Firestore (pendaftaran publik = `pelanggan`). |
 | `operation-not-allowed` saat daftar/masuk | Penyedia Email/Password belum aktif | Authentication → Sign-in method → aktifkan Email/Password (Minggu 9) |
 | `flutter test`: `Invalid WebSocket upgrade request` | Variabel proxy mengganggu `flutter_tester` | `set HTTP_PROXY=` dst., lalu `flutter test --no-pub` |
 | `flutter run -d windows` / Android error | `firebase_options.dart` baru berisi konfigurasi web | Minggu ini target **Chrome** saja |
-| Tab **Pengguna** tidak muncul | Akun bukan admin, atau peran belum diperbarui | Keluar lalu login ulang. Cek `users/{uid}.peran` = `admin` di Console |
-| Aksi "Jadikan Admin" gagal (`permission-denied`) | Rules lama (`request.auth != null`) belum diganti aturan per-peran | Jalankan `firebase deploy --only firestore:rules --project jam-tangan-490e3` |
+| Tab **Pengguna** tidak muncul | Halaman Kelola Pengguna memang sudah dihapus dari aplikasi | Bukan error. Menu admin sekarang: Dashboard · Data Jam · Pengingat · Riwayat · Pesanan. Untuk mengubah peran akun, edit `users/{uid}.peran` di Firebase Console |
+| Ingin menambah akun Admin baru | Tidak ada tombol promosi di aplikasi | Firebase Console → Firestore → `users/{uid}` → set `peran: admin`, lalu akun tersebut logout/login ulang. Pastikan Rules sudah dipublish |
 | Login di `jam-tangan-490e3.web.app` gagal `unauthorized-domain` | Domain tidak terdaftar di Auth | Authentication → Settings → Authorized domains → tambahkan `jam-tangan-490e3.web.app` |
 | Halaman hosting masih versi lama | Service worker Flutter web | **Ctrl + Shift + R**, atau buka dalam jendela incognito |
 | Pelanggan checkout gagal / pesanan tidak muncul di admin | Cek duplikat memakai `.where('tanggal', ...)`; Rules hanya mengizinkan pelanggan membaca transaksi miliknya → `permission-denied` sebelum dokumen ditulis | Sekarang cek duplikat memakai `.where('id_pengguna', isEqualTo: uid)` lalu `tanggal` difilter di Dart. Cek juga Rules pada `watches`: pelanggan diizinkan mengurangi `stok` saja saat checkout |

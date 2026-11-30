@@ -55,6 +55,22 @@ void main() {
     expect(await layanan.bacaPeran('uid-admin'), UserRole.admin);
   });
 
+  test('Peran bootstrap dapat diperbaiki lewat layanan', () async {
+    await layanan.simpanProfilSaatLogin(
+      uid: 'uid-admin-lama',
+      email: 'admin@chronostore.test',
+      peran: UserRole.customer,
+    );
+
+    expect(await layanan.bacaPeran('uid-admin-lama'), UserRole.customer);
+    await layanan.perbaruiPeran('uid-admin-lama', UserRole.admin);
+    expect(await layanan.bacaPeran('uid-admin-lama'), UserRole.admin);
+    expect(
+      (await layanan.streamProfil('uid-admin-lama').first)?.role,
+      UserRole.admin,
+    );
+  });
+
   test('Tambah transaksi valid: dokumen masuk & stok berkurang', () async {
     await seed();
     final sebelum = (await layanan.streamDaftarJam().first)

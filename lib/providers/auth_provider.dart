@@ -71,8 +71,8 @@ class AuthProvider extends ChangeNotifier {
   ///
   /// Pendaftaran publik SELALU menghasilkan akun Pelanggan: parameter `role`
   /// dipertahankan untuk kompatibilitas pemanggil lama, tetapi diabaikan
-  /// kecuali untuk email bootstrap admin (`KebijakanPeran`). Admin lain
-  /// dipromosikan lewat halaman "Kelola Pengguna" oleh admin yang sudah ada.
+  /// kecuali untuk email bootstrap admin (`KebijakanPeran`). Peran akun lain
+  /// dibaca dari Firestore; halaman "Kelola Pengguna" sudah dihapus.
   ///
   /// Setelah akun dibuat, katalog produk ikut dipastikan tersedia supaya
   /// pelanggan baru langsung melihat produk pada layar pertamanya (bukan

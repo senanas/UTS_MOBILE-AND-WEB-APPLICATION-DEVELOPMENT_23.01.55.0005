@@ -68,21 +68,6 @@ class LayananMemori implements LayananChronoStore {
         _profilController.stream.map((map) => map[uid]),
       );
 
-  @override
-  Stream<List<UserAccount>> streamSemuaPengguna() => _denganNilaiAwal(
-        _daftarPengguna(),
-        _profilController.stream.map((_) => _daftarPengguna()),
-      );
-
-  List<UserAccount> _daftarPengguna() {
-    final daftar = _profil.values.toList();
-    daftar.sort((a, b) {
-      if (a.role != b.role) return a.role == UserRole.admin ? -1 : 1;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
-    return daftar;
-  }
-
   // -------------------------------------------------------------- watches ---
 
   @override

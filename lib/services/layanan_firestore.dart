@@ -96,45 +96,6 @@ class LayananFirestore implements LayananChronoStore {
         );
       });
 
-  /// Daftar akun untuk halaman Kelola Pengguna (khusus Admin).
-  ///
-  /// Sama seperti stream lain, langganan baru dibuat setelah login supaya
-  /// tidak memicu `permission-denied` di halaman Login. Pengurutan dilakukan
-  /// di Dart (tanpa `.orderBy()`) agar tidak butuh composite index.
-  @override
-  Stream<List<UserAccount>> streamSemuaPengguna() =>
-      _auth.authStateChanges().asyncExpand((user) {
-        if (user == null) {
-          return Stream<List<UserAccount>>.value(const <UserAccount>[]);
-        }
-        return _users.snapshots().map(_penggunaFromSnapshot);
-      });
-
-  List<UserAccount> _penggunaFromSnapshot(
-    QuerySnapshot<Map<String, dynamic>> snap,
-  ) {
-    final daftar = snap.docs.map((doc) {
-      final data = doc.data();
-      final email = (data['email'] as String? ?? '').trim();
-      final nama = (data['nama_lengkap'] as String? ?? '').trim();
-      return UserAccount(
-        id: (data['id_pengguna'] as String? ?? doc.id),
-        name: nama.isNotEmpty
-            ? nama
-            : (email.isNotEmpty ? email.split('@').first : 'Pengguna'),
-        email: email,
-        password: '',
-        role: _roleFromString(data['peran'] as String?),
-      );
-    }).toList();
-
-    daftar.sort((a, b) {
-      if (a.role != b.role) return a.role == UserRole.admin ? -1 : 1;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
-    return daftar;
-  }
-
   // -------------------------------------------------------------- watches ---
 
   @override

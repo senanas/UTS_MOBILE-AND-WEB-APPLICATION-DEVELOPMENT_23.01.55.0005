@@ -14,7 +14,7 @@ rules_version = '2';
 //   3. Produk boleh dibaca semua pengguna login, tetapi hanya admin yang
 //      boleh menambah / mengubah / menghapus.
 //   4. Pelanggan hanya melihat transaksi miliknya; admin melihat semua.
-//   5. Admin boleh mengubah peran akun lain lewat halaman "Kelola Pengguna".
+//   5. Admin boleh mengubah peran akun lain (mis. lewat Firebase Console).
 //
 // Catatan: dokumen users/{uid} HARUS memiliki field `peran` berisi 'admin'
 // atau 'pelanggan'. Akun bootstrap admin@chronostore.com otomatis diperbaiki
@@ -58,7 +58,7 @@ service cloud.firestore {
 
       // Pemilik akun boleh memperbarui profilnya, TETAPI field `peran` tidak
       // boleh diubah sendiri (anti self-promotion lewat console browser).
-      // Admin boleh mengubah peran siapa pun (fitur Kelola Pengguna).
+      // Admin boleh mengubah peran siapa pun (mis. perbaikan akun bootstrap).
       allow update: if masuk() && (
         isAdmin() ||
         (request.auth.uid == uid && peranTidakBerubah())

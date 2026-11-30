@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/watch_provider.dart';
 import '../services/layanan_chronostore.dart';
+import '../widgets/app_scaffold.dart';
 import 'dashboard_screen.dart';
-import 'kelola_pengguna_screen.dart';
 import 'kelola_pesanan_screen.dart';
 import 'login_screen.dart';
 import 'reminder_screen.dart';
@@ -15,11 +15,11 @@ import 'watch_list_screen.dart';
 /// Shell utama setelah login.
 ///
 /// Hak akses dibedakan di sini:
-///   Admin    (0..5): Dashboard · Data Jam · Pengingat · Riwayat · Pesanan · Pengguna
+///   Admin    (0..4): Dashboard · Data Jam · Pengingat · Riwayat · Pesanan
 ///   Pelanggan(0..3): Dashboard · Katalog   · Pengingat · Riwayat
 ///
-/// [kelola_pengguna_screen] menyediakan `navItemsUntuk` yang dipakai setiap
-/// halaman agar menu yang tampil selalu sama dengan halaman yang dibangun.
+/// [navItemsUntuk] dipakai setiap halaman agar menu yang tampil selalu sama
+/// dengan halaman yang dibangun. Halaman Kelola Pengguna sudah dihapus.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -90,10 +90,6 @@ class _MainShellState extends State<MainShell> {
         // Halaman ini juga memverifikasi peran sendiri (guard).
         return KelolaPesananScope(
           child: KelolaPesananScreen(navIndex: index, onNavTap: _onNavTap),
-        );
-      case 5:
-        return KelolaPenggunaScope(
-          child: KelolaPenggunaScreen(navIndex: index, onNavTap: _onNavTap),
         );
       default:
         return DashboardScreen(navIndex: 0, onNavTap: _onNavTap);

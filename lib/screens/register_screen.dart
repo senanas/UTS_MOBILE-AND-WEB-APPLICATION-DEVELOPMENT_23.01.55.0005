@@ -34,8 +34,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final auth = context.read<AuthProvider>();
     // Pendaftaran publik selalu membuat akun PELANGGAN. Peran Admin tidak
     // dipilih di form ini; admin dibuat lewat akun bootstrap
-    // (admin@chronostore.com) atau dipromosikan dari halaman
-    // "Kelola Pengguna" oleh admin yang sudah ada.
+    // (admin@chronostore.com). Halaman "Kelola Pengguna" sudah dihapus,
+    // sehingga peran akun lain diatur langsung di Firestore Console.
     final success = await auth.register(
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
@@ -143,7 +143,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     // Tidak ada pemilih "Daftar sebagai": pendaftaran publik
                     // hanya untuk Pelanggan. Admin ditetapkan lewat akun
-                    // bootstrap / halaman Kelola Pengguna.
+                    // bootstrap atau field `peran` di Firestore Console.
                     const SizedBox(height: AppSizes.spacingLg),
                     ElevatedButton(
                       onPressed: auth.isLoading ? null : _submit,

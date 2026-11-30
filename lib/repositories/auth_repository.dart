@@ -130,7 +130,8 @@ class AuthRepository {
   /// sengaja tidak dipakai untuk menentukan peran (hanya dipertahankan agar
   /// pemanggil lama tidak error): satu-satunya pengecualian adalah email
   /// bootstrap yang memang harus Admin, agar akun pengelola tidak bisa hilang.
-  /// Promosi menjadi Admin dilakukan oleh admin lewat halaman Kelola Pengguna.
+  /// Peran akun lain mengikuti nilai di Firestore; halaman Kelola Pengguna
+  /// sudah dihapus dari aplikasi.
   Future<UserAccount> register({
     required String name,
     required String email,
