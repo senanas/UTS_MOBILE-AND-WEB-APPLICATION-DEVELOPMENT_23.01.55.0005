@@ -71,7 +71,23 @@ service cloud.firestore {
     // ----------------------------------------------------------- watches ---
     match /watches/{id} {
       allow read: if masuk();
-      allow create, update, delete: if isAdmin();
+
+      // Admin boleh mengubah semua field produk.
+      allow create, delete: if isAdmin();
+      allow update: if masuk() && (
+        isAdmin() ||
+        // Saat checkout, pelanggan mengurangi stok di dalam runTransaction.
+        // Izinkan HANYA field `stok`, nilainya harus ikut berkurang dan tidak
+        // boleh negatif. Field lain (harga, nama, dll.) tetap admin-only.
+        (
+          request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['stok']) &&
+          request.resource.data.stok is int &&
+          resource.data.stok is int &&
+          request.resource.data.stok >= 0 &&
+          request.resource.data.stok < resource.data.stok
+        )
+      );
     }
 
     // ------------------------------------------------------ transactions ---

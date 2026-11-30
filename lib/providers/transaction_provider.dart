@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/transaction.dart';
@@ -22,6 +23,12 @@ class TransactionProvider extends ChangeNotifier {
       : _layanan = layanan ?? LayananFirestore() {
     _subscription = _layanan.streamSemuaTransaksi().listen((list) {
       _all = list;
+      _loaded = true;
+      notifyListeners();
+    }, onError: (Object error) {
+      // Pelanggan tidak diizinkan membaca semua transaksi. Ini provider cache
+      // untuk keperluan ringkasan; halaman riwayat memakai stream milik sendiri.
+      debugPrint('Gagal memuat cache transaksi: $error');
       _loaded = true;
       notifyListeners();
     });

@@ -216,13 +216,21 @@ class LayananFirestore implements LayananChronoStore {
     final tanggal = formatTanggal(DateTime.now());
 
     // 1. Aturan bisnis: tolak pesanan ganda (pengguna + jam + tanggal sama).
-    //    Satu .where() saja, tanpa .orderBy() -> tidak butuh composite index.
-    final adaDiTanggal =
-        await _transactions.where('tanggal', isEqualTo: tanggal).get();
-    final bentrok = adaDiTanggal.docs.any((doc) {
+    //
+    //    PENTING: filter WAJIB memakai `id_pengguna == uid` karena Rules
+    //    hanya mengizinkan pelanggan membaca transaksi miliknya sendiri.
+    //    Query lama `.where('tanggal', ...)` ditolak `permission-denied`
+    //    sebelum dokumen sempat ditulis — itulah sebabnya checkout pelanggan
+    //    gagal dan pesanan tidak pernah muncul di akun admin.
+    //
+    //    `tanggal` difilter di Dart supaya tetap cukup satu `.where()` dan
+    //    tidak butuh composite index.
+    final milikSaya =
+        await _transactions.where('id_pengguna', isEqualTo: uid).get();
+    final bentrok = milikSaya.docs.any((doc) {
       final data = doc.data();
-      return data['id_jam'] == watchId &&
-          data['id_pengguna'] == uid &&
+      return data['tanggal'] == tanggal &&
+          data['id_jam'] == watchId &&
           (data['status'] as String? ?? 'pending').toLowerCase() != 'cancelled';
     });
     if (bentrok) {

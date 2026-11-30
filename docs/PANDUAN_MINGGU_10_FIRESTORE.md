@@ -76,10 +76,19 @@ service cloud.firestore {
 
     match /watches/{id} {
       allow read: if masuk();
-      allow create, update, delete: if isAdmin();
+      allow create, delete: if isAdmin();
+      // Pelanggan hanya boleh mengurangi `stok` saat checkout.
+      allow update: if masuk() && (
+        isAdmin() ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stok']) &&
+         request.resource.data.stok >= 0 &&
+         request.resource.data.stok < resource.data.stok)
+      );
     }
 
     match /transactions/{id} {
+      // Query WAJIB memakai where('id_pengguna', uid); where('tanggal', ...)
+      // ditolak Rules untuk pelanggan.
       allow read: if masuk() && (isAdmin() || resource.data.id_pengguna == request.auth.uid);
       allow create: if masuk() &&
         (request.resource.data.id_pengguna == request.auth.uid || isAdmin());
@@ -490,6 +499,8 @@ mengonfirmasi → status `completed`** (atau admin membatalkan → `cancelled`).
 | Aksi "Jadikan Admin" gagal (`permission-denied`) | Rules lama (`request.auth != null`) belum diganti aturan per-peran | Jalankan `firebase deploy --only firestore:rules --project jam-tangan-490e3` |
 | Login di `jam-tangan-490e3.web.app` gagal `unauthorized-domain` | Domain tidak terdaftar di Auth | Authentication → Settings → Authorized domains → tambahkan `jam-tangan-490e3.web.app` |
 | Halaman hosting masih versi lama | Service worker Flutter web | **Ctrl + Shift + R**, atau buka dalam jendela incognito |
+| Pelanggan checkout gagal / pesanan tidak muncul di admin | Cek duplikat memakai `.where('tanggal', ...)`; Rules hanya mengizinkan pelanggan membaca transaksi miliknya → `permission-denied` sebelum dokumen ditulis | Sekarang cek duplikat memakai `.where('id_pengguna', isEqualTo: uid)` lalu `tanggal` difilter di Dart. Cek juga Rules pada `watches`: pelanggan diizinkan mengurangi `stok` saja saat checkout |
+| Checkout ditolak saat mengurangi stok | Rules lama `allow update: if isAdmin()` pada `watches` | Rules diperbarui: pelanggan boleh update HANYA field `stok`, nilainya harus berkurang & tidak negatif; field lain tetap admin-only. Jalankan `firebase deploy --only firestore:rules` |
 
 ---
 
