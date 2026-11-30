@@ -263,44 +263,87 @@ class DashboardScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: AppSizes.spacingSm),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cols = constraints.maxWidth >= 900
-                            ? 3
-                            : constraints.maxWidth >= 600
-                                ? 2
-                                : 1;
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: cols,
-                            crossAxisSpacing: AppSizes.spacingMd,
-                            mainAxisSpacing: AppSizes.spacingMd,
-                            childAspectRatio: cols == 1 ? 1.45 : 1.05,
+                    // Pelanggan WAJIB selalu melihat sesuatu di sini:
+                    // loading saat stream belum mengirim data, pesan + tombol
+                    // "Coba lagi" saat error, dan pesan kosong bila produk
+                    // memang belum ada. Sebelumnya grid kosong tanpa penjelasan
+                    // sehingga terlihat seperti "tidak ada produk".
+                    if (watchProv.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                            vertical: AppSizes.spacingXl),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: AppSizes.spacingSm),
+                              Text(
+                                'Memuat koleksi jam tangan…',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
-                          itemCount:
-                              watchProv.watches.take(6).length,
-                          itemBuilder: (context, index) {
-                            final w = watchProv.watches.toList()[index];
-                            return _ProductCard(
-                              watch: w,
-                              onTap: () => onNavTap(1),
-                              onBuy: !w.isOutOfStock
-                                  ? () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              TransactionFormScreen(watch: w),
-                                        ),
-                                      )
-                                  : null,
-                            );
-                          },
-                        );
-                      },
-                    ),
+                        ),
+                      )
+                    else if (watchProv.error != null && watchProv.all.isEmpty)
+                      _KotakInfoKatalog(
+                        icon: Icons.cloud_off,
+                        judul: 'Koleksi belum bisa dimuat',
+                        pesan: 'Periksa koneksi internet lalu coba lagi.',
+                        aksiLabel: 'Coba lagi',
+                        onAksi: () => watchProv.refresh(),
+                      )
+                    else if (watchProv.watches.isEmpty)
+                      _KotakInfoKatalog(
+                        icon: Icons.watch_off_outlined,
+                        judul: 'Belum ada produk tersedia',
+                        pesan: 'Produk sedang diperbarui oleh admin toko. '
+                            'Silakan periksa kembali beberapa saat lagi.',
+                        aksiLabel: 'Muat ulang',
+                        onAksi: () => watchProv.refresh(),
+                      )
+                    else
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cols = constraints.maxWidth >= 900
+                              ? 3
+                              : constraints.maxWidth >= 600
+                                  ? 2
+                                  : 1;
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: cols,
+                              crossAxisSpacing: AppSizes.spacingMd,
+                              mainAxisSpacing: AppSizes.spacingMd,
+                              childAspectRatio: cols == 1 ? 1.45 : 1.05,
+                            ),
+                            itemCount:
+                                watchProv.watches.take(6).length,
+                            itemBuilder: (context, index) {
+                              final w = watchProv.watches.toList()[index];
+                              return _ProductCard(
+                                watch: w,
+                                onTap: () => onNavTap(1),
+                                onBuy: !w.isOutOfStock
+                                    ? () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                TransactionFormScreen(watch: w),
+                                          ),
+                                        )
+                                    : null,
+                              );
+                            },
+                          );
+                        },
+                      ),
                     const SizedBox(height: AppSizes.spacingLg),
                     SizedBox(
                       width: double.infinity,
@@ -321,6 +364,74 @@ class DashboardScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ============================================================ KOTAK INFO
+/// Pesan informasi untuk katalog pelanggan saat data belum tersedia.
+/// Selalu memberi aksi agar pelanggan tidak terjebak di halaman kosong.
+class _KotakInfoKatalog extends StatelessWidget {
+  final IconData icon;
+  final String judul;
+  final String pesan;
+  final String aksiLabel;
+  final VoidCallback onAksi;
+
+  const _KotakInfoKatalog({
+    required this.icon,
+    required this.judul,
+    required this.pesan,
+    required this.aksiLabel,
+    required this.onAksi,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSizes.spacingLg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 40, color: AppColors.textHint),
+          const SizedBox(height: AppSizes.spacingSm),
+          Text(
+            judul,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: AppSizes.body,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            pesan,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSizes.spacingMd),
+          OutlinedButton.icon(
+            onPressed: onAksi,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(aksiLabel),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSizes.spacingLg),
+            ),
+          ),
+        ],
       ),
     );
   }

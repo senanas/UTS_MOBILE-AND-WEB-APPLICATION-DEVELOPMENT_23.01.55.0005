@@ -93,6 +93,12 @@ class LayananMemori implements LayananChronoStore {
   }
 
   @override
+  Future<bool> pastikanProdukAwal() async {
+    await isiJamAwalJikaKosong();
+    return true;
+  }
+
+  @override
   Stream<List<Watch>> streamDaftarJam() => _denganNilaiAwal(
         List<Watch>.unmodifiable(_jam),
         _jamController.stream,

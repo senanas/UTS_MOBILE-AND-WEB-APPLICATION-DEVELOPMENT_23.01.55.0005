@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/watch_provider.dart';
 import '../services/layanan_chronostore.dart';
 import 'dashboard_screen.dart';
 import 'kelola_pengguna_screen.dart';
@@ -32,19 +33,24 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    // Auto-seed koleksi `watches` sekali saja saat halaman utama dibuka.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _isiJamAwal());
+    // Siapkan produk awal sekali saja saat halaman utama dibuka.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Tunggu produk awal siap dulu, lalu segarkan katalog.
+      await _isiJamAwal();
+      if (mounted) await context.read<WatchProvider>().refresh();
+    });
   }
 
   Future<void> _isiJamAwal() async {
     if (_seeded || !mounted) return;
     _seeded = true;
-    final auth = context.read<AuthProvider>();
-    // Hanya admin yang boleh menulis data awal (di aplikasi ini aturan
-    // kepemilikan produk dipegang admin).
-    if (!auth.isAdmin) return;
+    // Sebelumnya hanya admin yang menyiapkan produk awal. Akibatnya akun
+    // pelanggan baru bisa melihat katalog kosong bila belum pernah ada admin
+    // yang login di project ini. Sekarang semua peran memastikannya; bila
+    // koleksi sudah berisi, tidak ada penulisan sama sekali (hanya 1 read),
+    // dan bila Rules menolak tulis, error ditelan agar aplikasi tetap jalan.
     try {
-      await context.read<LayananChronoStore>().isiJamAwalJikaKosong();
+      await context.read<LayananChronoStore>().pastikanProdukAwal();
     } catch (_) {
       // Firestore belum dibuat di Console / Rules belum dipublish.
       // Jangan membuat aplikasi gagal dibuka; pesan ada di panduan Minggu 10.

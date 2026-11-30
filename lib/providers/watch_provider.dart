@@ -23,6 +23,13 @@ class WatchProvider extends ChangeNotifier {
 
   WatchProvider({LayananChronoStore? layanan})
       : _layanan = layanan ?? LayananFirestore() {
+    _mulaiLangganan();
+  }
+
+  /// Berlangganan `watches`. Dipanggil ulang oleh [refresh] bila sebelumnya
+  /// gagal, sehingga pelanggan yang sempat kena `permission-denied` (Rules
+  /// belum berlaku saat halaman dibuka) tidak tertahan di katalog kosong.
+  void _mulaiLangganan() {
     _subscription = _layanan.streamDaftarJam().listen(
       (list) {
         _watches = list;
@@ -31,6 +38,7 @@ class WatchProvider extends ChangeNotifier {
         notifyListeners();
       },
       onError: (Object error) {
+        debugPrint('Gagal memuat jam tangan: $error');
         _loaded = true;
         _error = error.toString();
         notifyListeners();
@@ -108,7 +116,22 @@ class WatchProvider extends ChangeNotifier {
   Future<void> update(Watch watch) => _layanan.ubahJam(watch);
   Future<void> delete(String id) => _layanan.hapusJam(id);
 
-  void refresh() => notifyListeners();
+  /// Muat ulang katalog.
+  ///
+  /// Bila sebelumnya berakhir dengan error, langganan lama dibuang lalu
+  /// dibuat ulang — ini yang membuat tombol "Coba lagi" benar-benar bekerja
+  /// (stream Firestore yang error tidak akan mengirim data lagi).
+  Future<void> refresh() async {
+    if (_error != null) {
+      await _subscription?.cancel();
+      _error = null;
+      _loaded = false;
+      notifyListeners();
+      _mulaiLangganan();
+      return;
+    }
+    notifyListeners();
+  }
 
   @override
   void dispose() {

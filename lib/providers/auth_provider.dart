@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -5,11 +7,13 @@ import '../models/user_account.dart';
 import '../repositories/auth_repository.dart';
 import '../services/auth_error.dart';
 import '../services/layanan_chronostore.dart';
+import '../services/layanan_firestore.dart';
 
 /// State management autentikasi. Peran kini berasal dari `users/{uid}`
 /// di Cloud Firestore (Minggu 10), bukan lagi sekadar penyimpanan lokal.
 class AuthProvider extends ChangeNotifier {
   final AuthRepository _authRepo;
+  final LayananChronoStore _layanan;
 
   UserAccount? _currentUser;
   bool _isLoading = false;
@@ -17,7 +21,8 @@ class AuthProvider extends ChangeNotifier {
   String? _error;
 
   AuthProvider({LayananChronoStore? layanan})
-      : _authRepo = AuthRepository(layanan: layanan) {
+      : _layanan = layanan ?? LayananFirestore(),
+        _authRepo = AuthRepository(layanan: layanan) {
     _currentUser = _authRepo.currentUser;
     _authRepo.authState.listen((user) {
       _currentUser = user;
@@ -62,6 +67,10 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Register akun baru.
+  ///
+  /// Setelah akun dibuat, katalog produk ikut dipastikan tersedia supaya
+  /// pelanggan baru langsung melihat produk pada layar pertamanya (bukan
+  /// halaman kosong). Kegagalan langkah ini tidak menggagalkan pendaftaran.
   Future<bool> register({
     required String name,
     required String email,
@@ -79,8 +88,10 @@ class AuthProvider extends ChangeNotifier {
         role: role,
       );
       _roleLoaded = true;
-      _isLoading = false;
       notifyListeners();
+
+      // Siapkan koleksi produk bila masih kosong (tanpa memblokir UI lama).
+      unawaited(_pastikanProdukAwal());
       return true;
     } on FirebaseAuthException catch (e) {
       _error = AuthError.message(e.code);
@@ -92,6 +103,21 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    } finally {
+      if (_isLoading) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Panggil `isiJamAwalJikaKosong` dan telan error: produk awal bersifat
+  /// pelengkap, bukan syarat berhasilnya pendaftaran.
+  Future<void> _pastikanProdukAwal() async {
+    try {
+      await _layanan.pastikanProdukAwal();
+    } catch (e) {
+      debugPrint('Tidak dapat menyiapkan produk awal: $e');
     }
   }
 

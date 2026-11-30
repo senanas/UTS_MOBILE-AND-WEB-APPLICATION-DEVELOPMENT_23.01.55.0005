@@ -65,13 +65,30 @@ class WatchListScreen extends StatelessWidget {
           ),
           Expanded(
             child: isLoading && watches.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: AppSizes.spacingSm),
+                        Text(
+                          'Memuat katalog jam tangan…',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
                 : watchProv.error != null && watches.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.cloud_off,
                         message:
                             'Gagal memuat jam tangan dari Cloud Firestore.\n'
-                            'Periksa Rules (request.auth != null) dan koneksi.',
+                            'Periksa koneksi internet lalu coba lagi.',
+                        actionLabel: 'Coba lagi',
+                        onAction: () => watchProv.refresh(),
                       )
                     : watches.isEmpty
                         ? EmptyState(
@@ -79,9 +96,13 @@ class WatchListScreen extends StatelessWidget {
                             message: watchProv.searchQuery.isNotEmpty
                                 ? 'Tidak ada jam tangan yang cocok dengan '
                                     '"${watchProv.searchQuery}"'
-                                : AppConstants.emptyWatches,
-                            actionLabel:
-                                isAdmin ? AppConstants.btnAddWatch : null,
+                                : isAdmin
+                                    ? AppConstants.emptyWatches
+                                    : 'Belum ada produk yang tersedia.\n'
+                                        'Produk sedang diperbarui admin toko.',
+                            actionLabel: isAdmin
+                                ? AppConstants.btnAddWatch
+                                : 'Muat ulang',
                             onAction: isAdmin
                                 ? () => Navigator.push(
                                       context,
@@ -89,7 +110,7 @@ class WatchListScreen extends StatelessWidget {
                                         builder: (_) => const WatchFormScreen(),
                                       ),
                                     )
-                                : null,
+                                : () => watchProv.refresh(),
                           )
                         : LayoutBuilder(
                             builder: (context, constraints) {

@@ -54,6 +54,11 @@ abstract class LayananChronoStore {
   /// Isi koleksi `watches` sekali saja bila masih kosong (WriteBatch).
   Future<void> isiJamAwalJikaKosong();
 
+  /// Sama seperti [isiJamAwalJikaKosong], tetapi menelan error (mis. Rules
+  /// menolak tulis). Dipakai saat pendaftaran/login supaya akun baru tetap
+  /// mendapat produk awal tanpa membuat proses daftar gagal.
+  Future<bool> pastikanProdukAwal();
+
   /// Aliran real-time daftar jam tangan (katalog & dropdown).
   Stream<List<Watch>> streamDaftarJam();
 

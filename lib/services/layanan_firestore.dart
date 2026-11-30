@@ -2,6 +2,7 @@
 // Sembunyikan agar nama model ChronoStore yang dipakai di berkas ini.
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../data/data_chronostore.dart';
 import '../models/transaction.dart';
@@ -138,14 +139,30 @@ class LayananFirestore implements LayananChronoStore {
 
   @override
   Future<void> isiJamAwalJikaKosong() async {
-    final cek = await _watches.limit(1).get();
-    if (cek.docs.isNotEmpty) return;
+    await pastikanProdukAwal();
+  }
 
-    final batch = _db.batch();
-    for (final watch in daftarJamAwal) {
-      batch.set(_watches.doc(watch.id), _watchToMap(watch));
+  /// Dipanggil saat daftar/login. Mengembalikan true bila produk berhasil
+  /// dipastikan ada di Firestore; false bila Rules menolak / offline.
+  ///
+  /// Catatan: bila koleksi `watches` sudah berisi data, tidak ada penulisan
+  /// sama sekali — jadi akun pelanggan baru hanya membaca, tidak menulis.
+  @override
+  Future<bool> pastikanProdukAwal() async {
+    try {
+      final cek = await _watches.limit(1).get();
+      if (cek.docs.isNotEmpty) return true;
+
+      final batch = _db.batch();
+      for (final watch in daftarJamAwal) {
+        batch.set(_watches.doc(watch.id), _watchToMap(watch));
+      }
+      await batch.commit();
+      return true;
+    } catch (e) {
+      debugPrint('Tidak dapat menyiapkan produk awal: $e');
+      return false;
     }
-    await batch.commit();
   }
 
   /// Langganan Firestore baru dimulai setelah `request.auth != null` terpenuhi.
