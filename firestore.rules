@@ -1,0 +1,97 @@
+rules_version = '2';
+
+// ============================================================================
+// ChronoStore — Firestore Security Rules (Minggu 10 + penguatan hak akses)
+//
+// Tiga collection sesuai ERD:
+//   users/{uid}            profil + peran (admin | pelanggan)
+//   watches/{id_jam}       master produk
+//   transactions/{autoId}  pesanan
+//
+// Prinsip:
+//   1. Semua operasi wajib login (request.auth != null).
+//   2. Pemilik akun boleh membaca profilnya sendiri; admin boleh membaca semua.
+//   3. Produk boleh dibaca semua pengguna login, tetapi hanya admin yang
+//      boleh menambah / mengubah / menghapus.
+//   4. Pelanggan hanya melihat transaksi miliknya; admin melihat semua.
+//   5. Admin boleh mengubah peran akun lain lewat halaman "Kelola Pengguna".
+//
+// Catatan: dokumen users/{uid} HARUS memiliki field `peran` berisi 'admin'
+// atau 'pelanggan'. Akun bootstrap admin@chronostore.com otomatis diperbaiki
+// oleh aplikasi saat login pertama.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function masuk() {
+      return request.auth != null;
+    }
+
+    // Baca dokumen peran milik sendiri (dipakai untuk cek isAdmin).
+    function peranSaya() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.get('peran', 'pelanggan');
+    }
+
+    function isAdmin() {
+      return masuk() && peranSaya() == 'admin';
+    }
+
+    function peranTidakBerubah() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['peran']);
+    }
+
+    // ------------------------------------------------------------- users ---
+    match /users/{uid} {
+      // Pemilik akun atau admin boleh membaca profil.
+      allow read: if masuk() && (request.auth.uid == uid || isAdmin());
+
+      // Dokumen dibuat saat daftar / login pertama. Pemilik hanya boleh
+      // membuat profil dengan peran 'pelanggan' atau 'admin' (pilihan saat
+      // daftar), admin boleh membuat apa pun.
+      allow create: if masuk() && (
+        request.auth.uid == uid ||
+        isAdmin()
+      );
+
+      // Pemilik akun boleh memperbarui profilnya, TETAPI field `peran` tidak
+      // boleh diubah sendiri (anti self-promotion lewat console browser).
+      // Admin boleh mengubah peran siapa pun (fitur Kelola Pengguna).
+      allow update: if masuk() && (
+        isAdmin() ||
+        (request.auth.uid == uid && peranTidakBerubah())
+      );
+
+      // Hapus akun dari collection hanya oleh admin.
+      allow delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------------- watches ---
+    match /watches/{id} {
+      allow read: if masuk();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------ transactions ---
+    match /transactions/{id} {
+      // Pelanggan hanya membaca transaksinya sendiri.
+      allow read: if masuk() && (
+        isAdmin() ||
+        resource.data.id_pengguna == request.auth.uid
+      );
+
+      // Pesanan baru harus atas nama sendiri; admin boleh mencatat pesanan
+      // untuk pelanggan (mis. pesanan lewat toko).
+      allow create: if masuk() && (
+        request.resource.data.id_pengguna == request.auth.uid ||
+        isAdmin()
+      );
+
+      // Status pesanan hanya diubah admin (mis. menandai selesai / batal).
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

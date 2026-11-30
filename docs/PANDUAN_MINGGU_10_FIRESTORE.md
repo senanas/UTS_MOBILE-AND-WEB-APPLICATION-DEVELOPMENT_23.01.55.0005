@@ -46,23 +46,58 @@ Modul meminta tepat 3 collection, jadi fitur itu menyusul di Minggu 11.
 3. Biarkan edisi **Standard**, paket **Spark** (gratis, tanpa billing account).
    Pilih lokasi terdekat, mis. `asia-southeast2 (Jakarta)`.
 4. Pilih **Start in production mode** → **Create**.
-5. Setelah database aktif, buka tab **Rules**, ganti seluruh isinya dengan:
+5. Rules untuk project ini sudah tersimpan di berkas [`firestore.rules`](../firestore.rules)
+   dan **sudah di-deploy** dengan `firebase deploy --only firestore:rules`.
+   Isinya bukan lagi `allow read, write: if request.auth != null;` (semua
+   pengguna login bisa apa saja), melainkan aturan per-peran:
 
 ```javascript
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function masuk() { return request.auth != null; }
+    function peranSaya() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.get('peran', 'pelanggan');
+    }
+    function isAdmin() { return masuk() && peranSaya() == 'admin'; }
+
+    match /users/{uid} {
+      allow read: if masuk() && (request.auth.uid == uid || isAdmin());
+      allow create: if masuk() && (request.auth.uid == uid || isAdmin());
+      // Pemilik akun tidak boleh mengubah field `peran` sendiri.
+      allow update: if masuk() && (
+        isAdmin() ||
+        (request.auth.uid == uid &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /watches/{id} {
+      allow read: if masuk();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /transactions/{id} {
+      allow read: if masuk() && (isAdmin() || resource.data.id_pengguna == request.auth.uid);
+      allow create: if masuk() && (resource.data == null) &&
+        (request.resource.data.id_pengguna == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
     }
   }
 }
 ```
 
-6. Klik **Publish**. Tunggu sampai status berubah (biasanya beberapa detik).
+6. Bila ingin mengubah aturan lewat Console: buka tab **Rules**, tempel isi
+   `firestore.rules`, lalu **Publish**. Alternatif dari CMD (lebih disarankan):
 
-> ⚠️ Jangan biarkan `allow read, write: if true;` (Test Mode) aktif terus-menerus —
-> siapa pun di internet bisa membaca/menghapus data tanpa login.
+```bat
+firebase deploy --only firestore:rules --project jam-tangan-490e3
+```
+
+> ⚠️ Field `peran` pada dokumen `users/{uid}` **wajib** berisi `admin` atau
+> `pelanggan`. Akun `admin@chronostore.com` diperbaiki otomatis saat login.
 
 **Paket sudah terpasang** (tidak perlu diulang):
 
@@ -333,6 +368,74 @@ Git Credential Manager membuka browser, atau pakai Personal Access Token.
 
 ---
 
+## 8b. Fitur lengkap role Admin vs Pelanggan
+
+Aplikasi sekarang membedakan menu, aksi, dan data yang terlihat berdasarkan
+peran yang tersimpan di `users/{uid}.peran`.
+
+| Aspek | Admin | Pelanggan |
+|---|---|---|
+| Menu navigasi | Dashboard · Data Jam · Pengingat · Riwayat · **Pengguna** | Dashboard · Katalog · Pengingat · Riwayat |
+| Produk | Tambah / ubah / hapus (tombol + FAB) | Hanya lihat & beli |
+| Detail produk | Edit, Catat Servis, Buat Pesanan (Admin) | Beli Sekarang |
+| Riwayat transaksi | **Semua** transaksi semua pelanggan | Hanya transaksi miliknya |
+| Kelola Pengguna | Promosi/demosi peran akun lain | Tidak ada akses (halaman terkunci) |
+| Firestore Rules | Akses tulis penuh | Hanya pesanan milik sendiri, tidak bisa ubah produk/peran |
+
+### Cara kerja "Kelola Pengguna"
+
+1. Login sebagai `admin@chronostore.com`.
+2. Buka tab **Pengguna** → kartu ringkasan menunjukkan jumlah Admin & Pelanggan.
+3. Cari nama/email → tekan **Jadikan Admin** atau **Jadikan Pelanggan**.
+4. Konfirmasi → field `peran` dokumen `users/{uid}` langsung diperbarui.
+5. Akun tersebut harus **logout lalu login kembali** agar menu barunya aktif
+   (peran dibaca ulang saat login dan saat refresh browser).
+
+> Admin tidak diturunkan otomatis: email pada `AppConstants.emailAdmin`
+> (`admin@chronostore.com`) selalu dipaksa Admin setiap login sebagai
+> pengaman agar tidak terkunci dari aplikasi.
+
+### Kode utama fitur ini
+
+| Berkas | Peran |
+|---|---|
+| `lib/services/kebijakan_peran.dart` | Aturan tunggal penentuan peran (bootstrap admin) |
+| `lib/providers/kelola_akun_provider.dart` | Stream daftar pengguna + aksi ubah peran |
+| `lib/screens/kelola_pengguna_screen.dart` | Halaman Kelola Pengguna + menu per-peran (`navItemsUntuk`) |
+| `lib/widgets/app_scaffold.dart` | Menerima daftar menu dari pemanggil |
+| `firestore.rules` | Penegakan hak akses di sisi server |
+
+---
+
+## 8c. URL aplikasi online (Firebase Hosting)
+
+Build web sudah dideploy ke Firebase Hosting project `jam-tangan-490e3`:
+
+- https://jam-tangan-490e3.web.app
+- https://jam-tangan-490e3.firebaseapp.com
+
+Domain kedua otomatis terdaftar di **Authentication → Settings → Authorized
+domains**, sehingga login berfungsi tanpa konfigurasi tambahan.
+
+Perbarui hosting setelah ada perubahan kode:
+
+```bat
+cd /d C:\dev\jam_tangan
+flutter build web --release
+firebase deploy --only hosting --project jam-tangan-490e3
+```
+
+Deploy sekaligus rules + hosting:
+
+```bat
+firebase deploy --only hosting,firestore:rules --project jam-tangan-490e3
+```
+
+> Bila tampilan masih versi lama setelah deploy, tekan **Ctrl + Shift + R**
+> (Flutter web menyimpan service worker).
+
+---
+
 ## 9. Masalah umum
 
 | Gejala / pesan | Penyebab | Solusi |
@@ -349,6 +452,10 @@ Git Credential Manager membuka browser, atau pakai Personal Access Token.
 | `operation-not-allowed` saat daftar/masuk | Penyedia Email/Password belum aktif | Authentication → Sign-in method → aktifkan Email/Password (Minggu 9) |
 | `flutter test`: `Invalid WebSocket upgrade request` | Variabel proxy mengganggu `flutter_tester` | `set HTTP_PROXY=` dst., lalu `flutter test --no-pub` |
 | `flutter run -d windows` / Android error | `firebase_options.dart` baru berisi konfigurasi web | Minggu ini target **Chrome** saja |
+| Tab **Pengguna** tidak muncul | Akun bukan admin, atau peran belum diperbarui | Keluar lalu login ulang. Cek `users/{uid}.peran` = `admin` di Console |
+| Aksi "Jadikan Admin" gagal (`permission-denied`) | Rules lama (`request.auth != null`) belum diganti aturan per-peran | Jalankan `firebase deploy --only firestore:rules --project jam-tangan-490e3` |
+| Login di `jam-tangan-490e3.web.app` gagal `unauthorized-domain` | Domain tidak terdaftar di Auth | Authentication → Settings → Authorized domains → tambahkan `jam-tangan-490e3.web.app` |
+| Halaman hosting masih versi lama | Service worker Flutter web | **Ctrl + Shift + R**, atau buka dalam jendela incognito |
 
 ---
 

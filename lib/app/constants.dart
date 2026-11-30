@@ -4,11 +4,16 @@ class AppConstants {
   // Nama aplikasi
   static const String appName = 'ChronoStore';
 
+  // Prefix berkas yang dipakai sebagai assets. assetPrefix='' saat dijalankan
+  // lokal (web biasa), 'assets/' saat dibungkus aplikasi (Android/iOS).
+  static const String assetsPath = 'assets/';
   // Label navigasi
   static const String navDashboard = 'Dashboard';
   static const String navWatchList = 'Data Jam';
+  static const String navKatalog = 'Katalog';
   static const String navReminder = 'Pengingat';
   static const String navRiwayat = 'Riwayat';
+  static const String navPengguna = 'Pengguna';
 
   // Label tombol
   static const String btnLogin = 'Masuk';

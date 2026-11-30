@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+
+import '../app/constants.dart';
 import '../app/theme.dart';
 
 /// Wrapper layout yang menampilkan bottom navigation (mobile)
 /// atau sidebar (web/tablet) berdasarkan lebar layar.
+///
+/// Daftar menu DIISI OLEH PEMANGGIL lewat [items] (lihat `navItemsUntuk`),
+/// supaya pelanggan tidak melihat menu khusus admin seperti "Pengguna".
+/// Bila [items] null, dipakai menu default 4 tab (tanpa Kelola Pengguna).
 class AppScaffold extends StatelessWidget {
   final String title;
   final Widget body;
@@ -10,6 +16,7 @@ class AppScaffold extends StatelessWidget {
   final ValueChanged<int> onNavTap;
   final Widget? floatingActionButton;
   final List<Widget>? actions;
+  final List<NavItem>? items;
 
   const AppScaffold({
     super.key,
@@ -19,13 +26,26 @@ class AppScaffold extends StatelessWidget {
     required this.onNavTap,
     this.floatingActionButton,
     this.actions,
+    this.items,
   });
 
-  static const _navItems = [
-    NavItem(icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard, label: 'Dashboard'),
-    NavItem(icon: Icons.watch_outlined, activeIcon: Icons.watch, label: 'Data Jam'),
-    NavItem(icon: Icons.notifications_outlined, activeIcon: Icons.notifications, label: 'Pengingat'),
-    NavItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: 'Riwayat'),
+  static const List<NavItem> _navDefault = [
+    NavItem(
+        icon: Icons.dashboard_outlined,
+        activeIcon: Icons.dashboard,
+        label: AppConstants.navDashboard),
+    NavItem(
+        icon: Icons.watch_outlined,
+        activeIcon: Icons.watch,
+        label: AppConstants.navWatchList),
+    NavItem(
+        icon: Icons.notifications_outlined,
+        activeIcon: Icons.notifications,
+        label: AppConstants.navReminder),
+    NavItem(
+        icon: Icons.receipt_long_outlined,
+        activeIcon: Icons.receipt_long,
+        label: AppConstants.navRiwayat),
   ];
 
   @override
@@ -39,6 +59,8 @@ class AppScaffold extends StatelessWidget {
     return _buildNarrow(context);
   }
 
+  List<NavItem> get _menu => items ?? _navDefault;
+
   Widget _buildNarrow(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(title), actions: actions),
@@ -47,7 +69,7 @@ class AppScaffold extends StatelessWidget {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex,
         onTap: onNavTap,
-        items: _navItems
+        items: _menu
             .map((e) => BottomNavigationBarItem(
                   icon: Icon(e.icon),
                   activeIcon: Icon(e.activeIcon),
@@ -72,7 +94,7 @@ class AppScaffold extends StatelessWidget {
               color: AppColors.primary,
               fontWeight: FontWeight.w500,
             ),
-            destinations: _navItems
+            destinations: _menu
                 .map((e) => NavigationRailDestination(
                       icon: Icon(e.icon),
                       selectedIcon: Icon(e.activeIcon),
@@ -93,5 +115,9 @@ class NavItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
-  const NavItem({required this.icon, required this.activeIcon, required this.label});
+  const NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
 }

@@ -47,6 +47,10 @@ abstract class LayananChronoStore {
   /// Aliran real-time profil untuk sapaan di Beranda.
   Stream<UserAccount?> streamProfil(String uid);
 
+  /// Aliran real-time SELURUH akun pada collection `users`.
+  /// Dipakai halaman "Kelola Pengguna" yang hanya boleh dibuka Admin.
+  Stream<List<UserAccount>> streamSemuaPengguna();
+
   /// Isi koleksi `watches` sekali saja bila masih kosong (WriteBatch).
   Future<void> isiJamAwalJikaKosong();
 

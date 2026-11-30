@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import '../app/theme.dart';
 import '../app/constants.dart';
 import '../models/watch.dart';
+import '../providers/auth_provider.dart';
 import '../providers/watch_provider.dart';
 import '../services/validation_service.dart';
+import '../widgets/empty_state.dart';
 
 class WatchFormScreen extends StatefulWidget {
   final Watch? watch;
@@ -131,6 +133,17 @@ class _WatchFormScreenState extends State<WatchFormScreen> {
   @override
   Widget build(BuildContext context) {
     final watchProv = context.read<WatchProvider>();
+
+    // Guard hak akses: hanya Admin yang boleh menambah / mengubah produk.
+    if (!context.watch<AuthProvider>().isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Tambah Jam Tangan')),
+        body: const EmptyState(
+          icon: Icons.lock_outline,
+          message: 'Hanya Admin yang dapat menambah atau mengubah produk.',
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(

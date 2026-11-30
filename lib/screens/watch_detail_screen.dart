@@ -81,6 +81,9 @@ class WatchDetailScreen extends StatelessWidget {
                     ),
             ),
             const SizedBox(height: AppSizes.spacingMd),
+            // Panel hak akses agar dosen/penguji langsung melihat perbedaannya.
+            _PanelPeran(isAdmin: isAdmin),
+            const SizedBox(height: AppSizes.spacingLg),
             // Status badges
             Wrap(
               spacing: AppSizes.spacingSm,
@@ -174,6 +177,7 @@ class WatchDetailScreen extends StatelessWidget {
               ),
             if (isAdmin) const SizedBox(height: AppSizes.spacingSm),
             // Tombol beli tersedia untuk semua pengguna (admin & pelanggan).
+            // Teks tombol dibedakan supaya alur tiap peran jelas.
             if (!watch.isOutOfStock)
               SizedBox(
                 width: double.infinity,
@@ -187,7 +191,9 @@ class WatchDetailScreen extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.shopping_cart_outlined, size: 20),
-                  label: const Text(AppConstants.btnOrder),
+                  label: Text(
+                    isAdmin ? 'Buat Pesanan (Admin)' : 'Beli Sekarang',
+                  ),
                 ),
               ),
             if (watch.isOutOfStock)
@@ -201,6 +207,53 @@ class WatchDetailScreen extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PanelPeran extends StatelessWidget {
+  final bool isAdmin;
+
+  const _PanelPeran({required this.isAdmin});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSizes.spacingMd,
+        vertical: AppSizes.spacingSm,
+      ),
+      decoration: BoxDecoration(
+        color: isAdmin ? AppColors.tintAmber : AppColors.tintBlue,
+        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isAdmin
+                ? Icons.admin_panel_settings_outlined
+                : Icons.shopping_bag_outlined,
+            size: 18,
+            color: isAdmin ? AppColors.primary : AppColors.onTintBlue,
+          ),
+          const SizedBox(width: AppSizes.spacingSm),
+          Expanded(
+            child: Text(
+              isAdmin
+                  ? 'Anda masuk sebagai Admin: bisa mengubah produk, mencatat '
+                      'servis, dan melihat semua transaksi.'
+                  : 'Anda masuk sebagai Pelanggan: bisa membeli produk dan '
+                      'melihat riwayat pesanan sendiri.',
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: isAdmin ? AppColors.onTintAmber : AppColors.onTintBlue,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/auth_provider.dart';
 import '../services/layanan_chronostore.dart';
-import 'login_screen.dart';
 import 'dashboard_screen.dart';
-import 'watch_list_screen.dart';
+import 'kelola_pengguna_screen.dart';
+import 'login_screen.dart';
 import 'reminder_screen.dart';
 import 'riwayat_transaksi_screen.dart';
+import 'watch_list_screen.dart';
 
 /// Shell utama setelah login.
-/// Mengelola navigasi antar halaman dan menampilkan sesuai role.
+///
+/// Hak akses dibedakan di sini:
+///   Admin    (0..4): Dashboard · Data Jam · Pengingat · Riwayat · Pengguna
+///   Pelanggan(0..3): Dashboard · Katalog   · Pengingat · Riwayat
+///
+/// [kelola_pengguna_screen] menyediakan `navItemsUntuk` yang dipakai setiap
+/// halaman agar menu yang tampil selalu sama dengan halaman yang dibangun.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -31,6 +39,10 @@ class _MainShellState extends State<MainShell> {
   Future<void> _isiJamAwal() async {
     if (_seeded || !mounted) return;
     _seeded = true;
+    final auth = context.read<AuthProvider>();
+    // Hanya admin yang boleh menulis data awal (di aplikasi ini aturan
+    // kepemilikan produk dipegang admin).
+    if (!auth.isAdmin) return;
     try {
       await context.read<LayananChronoStore>().isiJamAwalJikaKosong();
     } catch (_) {
@@ -51,18 +63,29 @@ class _MainShellState extends State<MainShell> {
       return const LoginScreen();
     }
 
-    switch (_currentIndex) {
+    final isAdmin = auth.isAdmin;
+    final menu = navItemsUntuk(isAdmin: isAdmin);
+
+    // Jaga-jaga: bila peran berubah (admin → pelanggan) saat berada di tab
+    // yang tidak tersedia untuk peran baru, kembalikan ke Dashboard.
+    final index = _currentIndex >= menu.length ? 0 : _currentIndex;
+
+    switch (index) {
       case 0:
-        return DashboardScreen(navIndex: _currentIndex, onNavTap: _onNavTap);
+        return DashboardScreen(navIndex: index, onNavTap: _onNavTap);
       case 1:
-        return WatchListScreen(navIndex: _currentIndex, onNavTap: _onNavTap);
+        return WatchListScreen(navIndex: index, onNavTap: _onNavTap);
       case 2:
-        return ReminderScreen(navIndex: _currentIndex, onNavTap: _onNavTap);
+        return ReminderScreen(navIndex: index, onNavTap: _onNavTap);
       case 3:
-        return RiwayatTransaksiScreen(
-            navIndex: _currentIndex, onNavTap: _onNavTap);
+        return RiwayatTransaksiScreen(navIndex: index, onNavTap: _onNavTap);
+      case 4:
+        // Halaman ini juga memverifikasi peran sendiri (guard).
+        return KelolaPenggunaScope(
+          child: KelolaPenggunaScreen(navIndex: index, onNavTap: _onNavTap),
+        );
       default:
-        return DashboardScreen(navIndex: _currentIndex, onNavTap: _onNavTap);
+        return DashboardScreen(navIndex: 0, onNavTap: _onNavTap);
     }
   }
 }

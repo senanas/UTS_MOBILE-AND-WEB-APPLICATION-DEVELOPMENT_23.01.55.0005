@@ -15,6 +15,7 @@ import '../widgets/product_thumbnail.dart';
 import 'watch_form_screen.dart';
 import 'transaction_form_screen.dart';
 import 'riwayat_transaksi_screen.dart';
+import 'kelola_pengguna_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final int navIndex;
@@ -40,6 +41,7 @@ class DashboardScreen extends StatelessWidget {
       title: AppConstants.appName,
       currentIndex: navIndex,
       onNavTap: onNavTap,
+      items: navItemsUntuk(isAdmin: auth.isAdmin),
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: AppSizes.spacingSm),

@@ -10,6 +10,7 @@ import '../utils/date_utils.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/status_badge.dart';
+import 'kelola_pengguna_screen.dart';
 
 /// Halaman Riwayat Transaksi.
 ///
@@ -142,6 +143,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
         title: 'Riwayat Transaksi',
         currentIndex: widget.navIndex!,
         onNavTap: widget.onNavTap!,
+        items: navItemsUntuk(isAdmin: auth.isAdmin),
         body: body,
         actions: [
           IconButton(

@@ -28,6 +28,14 @@ Thumbs.db
 # Misc
 *.log
 
+# Firebase CLI local cache
+.firebase/
+
+# Generated platform registrants (dibuat ulang otomatis oleh flutter pub get)
+macos/Flutter/GeneratedPluginRegistrant.swift
+windows/flutter/generated_plugin_registrant.cc
+windows/flutter/generated_plugins.cmake
+
 # Video output & rendered files (MP4, PNG previews)
 *.mp4
 uts-video/out/

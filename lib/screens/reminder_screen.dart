@@ -5,12 +5,14 @@ import '../app/constants.dart';
 import '../models/watch.dart';
 import '../providers/watch_provider.dart';
 import '../providers/service_provider.dart';
+import '../providers/auth_provider.dart';
 import '../utils/date_utils.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/status_badge.dart';
 import 'watch_detail_screen.dart';
 import 'service_history_screen.dart';
+import 'kelola_pengguna_screen.dart';
 
 class ReminderScreen extends StatelessWidget {
   final int navIndex;
@@ -49,6 +51,7 @@ class ReminderScreen extends StatelessWidget {
       title: AppConstants.navReminder,
       currentIndex: navIndex,
       onNavTap: onNavTap,
+      items: navItemsUntuk(isAdmin: context.watch<AuthProvider>().isAdmin),
       body: isEmpty
           ? EmptyState(
               icon: Icons.notifications_none,
