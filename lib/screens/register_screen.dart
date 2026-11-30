@@ -18,7 +18,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  UserRole _selectedRole = UserRole.customer;
   bool _obscurePassword = true;
 
   @override
@@ -33,11 +32,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final auth = context.read<AuthProvider>();
+    // Pendaftaran publik selalu membuat akun PELANGGAN. Peran Admin tidak
+    // dipilih di form ini; admin dibuat lewat akun bootstrap
+    // (admin@chronostore.com) atau dipromosikan dari halaman
+    // "Kelola Pengguna" oleh admin yang sudah ada.
     final success = await auth.register(
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
-      role: _selectedRole,
+      role: UserRole.customer,
     );
 
     // Pindah halaman ditangani AuthGate, bukan Navigator.
@@ -75,6 +78,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         fontSize: AppSizes.subtitle,
                         fontWeight: FontWeight.w500,
                         color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSizes.spacingXs),
+                    const Text(
+                      'Akun baru otomatis terdaftar sebagai Pelanggan.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: AppSizes.spacingLg),
@@ -130,35 +141,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                       onFieldSubmitted: (_) => _submit(),
                     ),
-                    const SizedBox(height: AppSizes.spacingMd),
-                    // Role selector
-                    const Text(
-                      'Daftar sebagai',
-                      style: TextStyle(
-                        fontSize: AppSizes.caption,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSizes.spacingSm),
-                    SegmentedButton<UserRole>(
-                      segments: const [
-                        ButtonSegment(
-                          value: UserRole.customer,
-                          label: Text(AppConstants.roleCustomer),
-                          icon: Icon(Icons.person_outline),
-                        ),
-                        ButtonSegment(
-                          value: UserRole.admin,
-                          label: Text(AppConstants.roleAdmin),
-                          icon: Icon(Icons.admin_panel_settings_outlined),
-                        ),
-                      ],
-                      selected: {_selectedRole},
-                      onSelectionChanged: (set) {
-                        setState(() => _selectedRole = set.first);
-                      },
-                    ),
+                    // Tidak ada pemilih "Daftar sebagai": pendaftaran publik
+                    // hanya untuk Pelanggan. Admin ditetapkan lewat akun
+                    // bootstrap / halaman Kelola Pengguna.
                     const SizedBox(height: AppSizes.spacingLg),
                     ElevatedButton(
                       onPressed: auth.isLoading ? null : _submit,

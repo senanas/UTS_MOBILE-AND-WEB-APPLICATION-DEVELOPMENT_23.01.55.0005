@@ -504,7 +504,7 @@ Alasannya: `admin@chronostore.id / admin123` itu akun `MockData`, **tidak ada di
   }
 ```
 
-1. Biarkan `SegmentedButton` "Daftar sebagai" tetap ada — pilihannya **sekarang benar-benar disimpan** (secara lokal per `uid`) oleh `AuthRepository.register()`. Lihat **Soal role** di Langkah 4.
+> **Pembaruan (Minggu 10):** `SegmentedButton` "Daftar sebagai" sudah **dihapus** dari form pendaftaran. Semua akun yang daftar otomatis menjadi **Pelanggan**. Akun Admin diperoleh dari `admin@chronostore.com` (bootstrap) atau dipromosikan oleh admin lewat halaman **Kelola Pengguna**. Login tetap seperti biasa dengan email + kata sandi.
 
 > `onPressed: auth.isLoading ? null : _submit` tidak perlu diubah; method `async` tetap bisa dipakai di sini. Tombol otomatis nonaktif selama menunggu jawaban Firebase (`_isLoading`), sesuai modul.
 

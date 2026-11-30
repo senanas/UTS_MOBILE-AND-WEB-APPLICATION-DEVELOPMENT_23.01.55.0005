@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/user_account.dart';
 import '../repositories/auth_repository.dart';
 import '../services/auth_error.dart';
+import '../services/kebijakan_peran.dart';
 import '../services/layanan_chronostore.dart';
 import '../services/layanan_firestore.dart';
 
@@ -68,6 +69,11 @@ class AuthProvider extends ChangeNotifier {
 
   /// Register akun baru.
   ///
+  /// Pendaftaran publik SELALU menghasilkan akun Pelanggan: parameter `role`
+  /// dipertahankan untuk kompatibilitas pemanggil lama, tetapi diabaikan
+  /// kecuali untuk email bootstrap admin (`KebijakanPeran`). Admin lain
+  /// dipromosikan lewat halaman "Kelola Pengguna" oleh admin yang sudah ada.
+  ///
   /// Setelah akun dibuat, katalog produk ikut dipastikan tersedia supaya
   /// pelanggan baru langsung melihat produk pada layar pertamanya (bukan
   /// halaman kosong). Kegagalan langkah ini tidak menggagalkan pendaftaran.
@@ -75,7 +81,7 @@ class AuthProvider extends ChangeNotifier {
     required String name,
     required String email,
     required String password,
-    required UserRole role,
+    UserRole role = UserRole.customer,
   }) async {
     _isLoading = true;
     _error = null;
@@ -85,7 +91,7 @@ class AuthProvider extends ChangeNotifier {
         name: name,
         email: email,
         password: password,
-        role: role,
+        role: KebijakanPeran.tentukan(email, UserRole.customer),
       );
       _roleLoaded = true;
       notifyListeners();

@@ -124,11 +124,18 @@ class AuthRepository {
     return await _akunDariFirestore(user) ?? _toAccount(user)!;
   }
 
+  /// Daftar akun baru.
+  ///
+  /// Pendaftaran publik hanya menghasilkan **Pelanggan**. Parameter [role]
+  /// sengaja tidak dipakai untuk menentukan peran (hanya dipertahankan agar
+  /// pemanggil lama tidak error): satu-satunya pengecualian adalah email
+  /// bootstrap yang memang harus Admin, agar akun pengelola tidak bisa hilang.
+  /// Promosi menjadi Admin dilakukan oleh admin lewat halaman Kelola Pengguna.
   Future<UserAccount> register({
     required String name,
     required String email,
     required String password,
-    required UserRole role,
+    UserRole role = UserRole.customer,
   }) async {
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email,
@@ -136,9 +143,10 @@ class AuthRepository {
     );
     final user = credential.user!;
 
-    // Email bootstrap admin selalu Admin; email lain mengikuti pilihan
-    // "Daftar sebagai" pada form register.
-    final peranEfektif = KebijakanPeran.tentukan(email, role);
+    // Email bootstrap admin tetap Admin; selain itu SELALU pelanggan.
+    final peranEfektif = KebijakanPeran.adalahEmailAdmin(email)
+        ? UserRole.admin
+        : UserRole.customer;
 
     // Simpan peran SEGERA (sinkron) agar authStateChanges yang aktif saat
     // pendaftaran langsung membawa peran yang benar, lalu tulis ke Firestore.
