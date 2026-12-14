@@ -147,6 +147,9 @@ class CheckoutSuccessScreen extends StatelessWidget {
                 _InfoBaris(label: 'Alamat', value: transaksi.alamatLengkap),
               if (transaksi.notes.isNotEmpty)
                 _InfoBaris(label: 'Catatan', value: transaksi.notes),
+                if (transaksi.catatanAdmin.isNotEmpty)
+                  _InfoBaris(
+                      label: 'Alasan Admin', value: transaksi.catatanAdmin),
               const SizedBox(height: AppSizes.spacingMd),
 
               // Rincian pembayaran

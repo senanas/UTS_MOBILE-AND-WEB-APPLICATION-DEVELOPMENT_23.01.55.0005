@@ -1,5 +1,10 @@
 # ChronoStore
 
+> **🔗 Demo publik (Firebase Hosting): https://jam-tangan-490e3.web.app**
+>
+> Buka tautan di Chrome/HP, daftar akun Pelanggan, lalu minta dosen/penguji
+> membuka akun Admin (cara aktivasi ada di [Panduan Penggunaan](#panduan-penggunaan--aktivasi-admin)).
+
 Sistem Informasi Manajemen Toko Jam Tangan — aplikasi untuk mengelola stok, nomor seri, garansi, dan riwayat servis jam tangan. Proyek individu MK Mobile and Web Application Development, Kelas A1, Semester Ganjil 2026/2027.
 
 ## Identitas
@@ -43,7 +48,18 @@ flutter pub get
 
 # Jalankan di Chrome
 flutter run -d chrome
+
+# Verifikasi sebelum rilis
+flutter analyze
+flutter test --no-pub            # kosongkan HTTP_PROXY/HTTPS_PROXY bila perlu
+
+# Build produksi web & deploy Hosting + Rules
+flutter build web --release
+firebase deploy --only hosting,firestore:rules --project jam-tangan-490e3
 ```
+
+Tautan produksi: **https://jam-tangan-490e3.web.app** (site default project
+`jam-tangan-490e3`, SPA rewrite sudah diatur di `firebase.json`).
 
 ### Akun Demo
 
@@ -51,6 +67,24 @@ Mulai Minggu 9 login memakai **Firebase Authentication**, sehingga akun demo lok
 (`admin@chronostore.id` / `pelanggan@chronostore.id`) sudah tidak berlaku. Buat akun
 simulasi baru lewat halaman **Daftar**, lalu cek di Firebase Console
 (Authentication → Users). Gunakan email dan password simulasi, jangan password asli Anda.
+
+## Peran & Alur Bisnis
+
+| Peran | Cara didapat | Fitur utama |
+|---|---|---|
+| **Pelanggan** | Default saat daftar (pendaftaran publik tidak bisa memilih Admin) | Lihat katalog + cari/filter, keranjang, checkout (Transfer/E-Wallet/COD), lihat status pesanan & alasan pembatalan, riwayat servis dan pengingat garansi |
+| **Admin** | Email bootstrap `admin@chronostore.com`, atau ubah field `peran` menjadi `admin` di Firestore Console | Dashboard + KPI Penjualan, CRUD jam tangan, Kelola Pesanan (konfirmasi/batal **wajib alasan ≥ 5 karakter**), riwayat seluruh transaksi, pengingat |
+
+Alur end-to-end: **Pelanggan buat pesanan (status Menunggu) → Admin membuka Kelola Pesanan dan mengonfirmasi/membatalkan → Pelanggan melihat status terbaru secara real-time**.
+
+## Panduan Penggunaan & Aktivasi Admin
+
+1. Buka https://jam-tangan-490e3.web.app → **Daftar** dengan email simulasi → otomatis menjadi **Pelanggan**.
+2. Pelanggan: buka **Katalog**, cari/filter jam, tekan **Pesan**, isi data checkout, pilih metode bayar, tekan **Buat Pesanan**.
+3. Admin: di Firebase Console → **Firestore Database → `users` → dokumen `uid` target → edit field `peran` menjadi `admin`** → refresh browser.
+   Alternatif bootstrap: daftar dengan `admin@chronostore.com` (email ini selalu dipaksa Admin oleh `KebijakanPeran`).
+4. Admin: buka menu **Kelola Pesanan** → tekan **Konfirmasi Pesanan** atau **Batalkan**. Pembatalan mewajibkan alasan minimal 5 karakter; alasan tampil di riwayat pelanggan.
+5. Kembali ke akun Pelanggan → **Riwayat** → status dan "Alasan Admin" langsung terlihat.
 
 ## Fitur Utama (MVP)
 
@@ -94,21 +128,56 @@ Tiga collection aktif sesuai pemetaan ERD modul Minggu 10 (RoomBook → ChronoSt
 mendukung JOIN — daftar transaksi cukup satu kali baca. `service_records` masih di
 memori lokal dan menyusul di Minggu 11.
 
-Security Rules (sudah dipakai, **jangan** biarkan Test Mode terbuka):
+Security Rules yang **sudah dipakai** (RBAC 3 lapis: UI → service → `firestore.rules`).
+**Jangan** biarkan Test Mode terbuka:
 
 ```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-  }
+function masuk() { return request.auth != null; }
+
+function peranSaya() {
+  return get(/databases/$(database)/documents/users/$(request.auth.uid))
+      .data.get('peran', 'pelanggan');
+}
+function isAdmin() { return masuk() && peranSaya() == 'admin'; }
+function peranTidakBerubah() {
+  return !request.resource.data.diff(resource.data).affectedKeys()
+      .hasAny(['peran']);
+}
+
+match /users/{uid} {
+  allow read: if masuk() && (request.auth.uid == uid || isAdmin());
+  // ANTI-ESCALATION: pendaftar TIDAK boleh menulis peran 'admin' sendiri.
+  allow create: if masuk() && (
+    (request.auth.uid == uid &&
+      request.resource.data.get('peran', 'pelanggan') != 'admin') ||
+    (request.auth.uid == uid && request.auth.token.email == 'admin@chronostore.com') ||
+    isAdmin()
+  );
+  allow update: if masuk() && (
+    isAdmin() ||
+    (request.auth.uid == uid && peranTidakBerubah()) ||
+    // self-heal akun bootstrap lama
+    (request.auth.uid == uid && request.auth.token.email == 'admin@chronostore.com' &&
+      request.resource.data.peran == 'admin')
+  );
+  allow delete: if isAdmin();
+}
+match /watches/{id} {
+  allow read: if masuk();
+  allow create, delete: if isAdmin();
+  // Pelanggan hanya boleh mengurangi field `stok` saat checkout.
+  allow update: if isAdmin() || (... hasOnly(['stok']) && stok baru < stok lama);
+}
+match /transactions/{id} {
+  allow read: if masuk() && (isAdmin() || resource.data.id_pengguna == request.auth.uid);
+  allow create: if masuk() && request.resource.data.id_pengguna == request.auth.uid;
+  allow update, delete: if isAdmin();   // termasuk catatan_admin pembatalan
 }
 ```
 
-Detail lengkap: [docs/PANDUAN_MINGGU_10_FIRESTORE.md](docs/PANDUAN_MINGGU_10_FIRESTORE.md)
-· Rancangan awal: [docs/PROPOSAL_UTS_CHRONOSTORE.md](docs/PROPOSAL_UTS_CHRONOSTORE.md)
+Sumber lengkap: [`firestore.rules`](firestore.rules) ·
+[docs/PANDUAN_MINGGU_10_FIRESTORE.md](docs/PANDUAN_MINGGU_10_FIRESTORE.md) ·
+[Rancangan awal](docs/PROPOSAL_UTS_CHRONOSTORE.md)
 
 ## Struktur Project
 
@@ -135,8 +204,8 @@ jam_tangan/
 │   │   ├── transaction_screen.dart
 │   │   └── transaction_form_screen.dart
 │   ├── widgets/                     # AppScaffold, EmptyState, WatchCard, StatusBadge
-│   ├── services/                    # ValidationService (7 validator)
-│   └── utils/                       # DateUtils, IdGenerator
+│   ├── services/                    # ValidationService, KebijakanPeran, LayananFirestore/Memori
+│   └── utils/                       # DateUtils, IdGenerator, MetrikBisnis, DialogAlasan
 ├── docs/
 │   ├── PROPOSAL_UTS_CHRONOSTORE.md  # Proposal UTS lengkap
 │   ├── PANDUAN_UTS_CHRONOSTORE.md   # Panduan video presentasi
@@ -147,10 +216,15 @@ jam_tangan/
 │   ├── WORKSHEET_MINGGU_7_SHAFA.md
 │   ├── screenshot-login.png
 │   ├── screenshot-dashboard.png
-│   └── screenshot-data-jam.png
+│   ├── screenshot-data-jam.png
+│   ├── TEST_CASE_MINGGU_14_15.md    # Tabel 8 test case empat kondisi
+│   └── BUG_LOG_MINGGU_14_15.md      # Bug Log P0/P1/P2 + status perbaikan
 ├── uts-video/                       # Video UTS (Remotion + edge-tts)
-├── test/
-│   └── widget_test.dart             # Test halaman login
+├── test/                            # 51 test: unit, provider, skenario 4 kondisi, KPI
+│   ├── pengujian_skenario_test.dart # TC-01..TC-07 (benar/salah/kosong/offline)
+│   ├── metrik_bisnis_test.dart      # 7 test KPI murni
+│   ├── regresi_alasan_test.dart     # Regresi alasan pembatalan
+│   └── ...                          # widget_test, layanan_memori, provider, dll.
 └── pubspec.yaml
 ```
 
@@ -255,13 +329,16 @@ membutuhkan koneksi Firebase. Daftar lengkap perubahan ada di
 
 | # | Kasus uji | Langkah | Hasil yang diharapkan | Hasil nyata |
 |---|-----------|---------|-----------------------|-------------|
-| 1 | Tambah data valid | Login akun simulasi → buka jam → **Pesan** → **Buat Pesanan** | Dokumen tampil di `transactions` & Transaksi Saya; stok berkurang | _(isi setelah uji)_ |
-| 2 | Tolak pesanan ganda | Ulangi pesanan jam + akun + tanggal yang sama | SnackBar "sudah Anda pesan hari ini"; dokumen tidak bertambah | _(isi setelah uji)_ |
-| 3 | Bertahan saat refresh | Tekan **F5** di Chrome | Sapaan nama, daftar jam, & transaksi tetap tampil | _(isi setelah uji)_ |
-| 4 | Isolasi antar akun | Keluar, lalu masuk akun simulasi kedua | Transaksi akun pertama tidak muncul di akun kedua | _(isi setelah uji)_ |
-| 5 | Security Rules | Ubah Rules jadi `if false;` → Publish → refresh | Firestore mengembalikan `permission-denied` | _(isi setelah uji)_ |
+| 1 | Tambah data valid | Login akun simulasi → buka jam → **Pesan** → **Buat Pesanan** | Dokumen tampil di `transactions` & Transaksi Saya; stok berkurang | ✅ Lulus (TC-01) |
+| 2 | Tolak pesanan ganda | Ulangi pesanan jam + akun + tanggal yang sama | SnackBar "sudah Anda pesan hari ini"; dokumen tidak bertambah | ✅ Lulus (TC-02) |
+| 3 | Bertahan saat refresh | Tekan **F5** di Chrome | Sapaan nama, daftar jam, & transaksi tetap tampil | ✅ Lulus (dev build) |
+| 4 | Isolasi antar akun | Keluar, lalu masuk akun simulasi kedua | Transaksi akun pertama tidak muncul di akun kedua | ✅ Lulus (layanan_memori_test) |
+| 5 | Security Rules | Ubah Rules jadi `if false;` → Publish → refresh | Firestore mengembalikan `permission-denied` | ✅ Pesan galat sudah diuji (`firestore_error_test`) |
 
-> Setelah kasus 5, kembalikan Rules ke `request.auth != null` dan **Publish** lagi.
+> Setelah kasus 5, kembalikan Rules dari file [`firestore.rules`](firestore.rules) dan **Publish** lagi.
+
+Tabel lengkap 8 test case empat kondisi: [docs/TEST_CASE_MINGGU_14_15.md](docs/TEST_CASE_MINGGU_14_15.md)
+· Daftar bug P0/P1/P2: [docs/BUG_LOG_MINGGU_14_15.md](docs/BUG_LOG_MINGGU_14_15.md)
 
 ### Bukti Console
 
@@ -291,5 +368,6 @@ flutter test --no-pub       # kosongkan HTTP_PROXY/HTTPS_PROXY bila perlu
 flutter build web
 ```
 
-Hasil pengerjaan: `flutter analyze` bersih, `flutter test` **12/12 lulus**,
-`flutter build web` berhasil.
+Hasil pengerjaan terakhir: `flutter analyze` **0 issues**, `flutter test`
+**51/51 lulus**, `flutter build web --release` berhasil, Rules RBAC published,
+dan tautan produksi aktif di https://jam-tangan-490e3.web.app.

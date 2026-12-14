@@ -80,7 +80,11 @@ void main() {
     prov.mulai();
     await Future<void>.delayed(Duration.zero);
 
-    final error = await prov.ubahStatus(id, TransactionStatus.cancelled);
+    final error = await prov.ubahStatus(
+      id,
+      TransactionStatus.cancelled,
+      catatanAdmin: 'stok habis, silakan pesan lagi',
+    );
     expect(error, isNull);
     expect(prov.jumlahDibatalkan, 1);
     expect(prov.jumlahMenunggu, 0);

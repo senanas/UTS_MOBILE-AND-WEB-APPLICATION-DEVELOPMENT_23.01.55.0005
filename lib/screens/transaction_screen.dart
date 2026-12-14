@@ -7,6 +7,7 @@ import '../models/transaction.dart';
 import '../providers/auth_provider.dart';
 import '../services/layanan_chronostore.dart';
 import '../utils/date_utils.dart';
+import '../utils/dialog_alasan.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/status_badge.dart';
 
@@ -48,8 +49,21 @@ class _TransactionScreenState extends State<TransactionScreen> {
   }
 
   Future<void> _ubahStatus(String id, TransactionStatus status) async {
+    var catatanAdmin = '';
+    if (status == TransactionStatus.cancelled) {
+      final alasan = await mintaAlasanPembatalan(
+        context,
+        namaPelanggan: 'ini',
+      );
+      if (alasan == null) return;
+      catatanAdmin = alasan;
+    }
     try {
-      await _layanan?.ubahStatusTransaksi(id, status);
+      await _layanan?.ubahStatusTransaksi(
+        id,
+        status,
+        catatanAdmin: catatanAdmin,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -191,6 +205,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
                                 if (tx.notes.isNotEmpty)
                                   _DetailRow(
                                       label: 'Catatan', value: tx.notes),
+                                if (tx.catatanAdmin.isNotEmpty)
+                                  _DetailRow(
+                                      label: 'Alasan Admin',
+                                      value: tx.catatanAdmin),
                                 _DetailRow(
                                     label: 'Tanggal',
                                     value: AppDateUtils.formatDate(

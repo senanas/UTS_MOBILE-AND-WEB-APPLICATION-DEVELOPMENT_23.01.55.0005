@@ -38,6 +38,14 @@ service cloud.firestore {
       return masuk() && peranSaya() == 'admin';
     }
 
+    // Email bootstrap yang boleh dibuat sebagai Admin sejak awal.
+    // Sama dengan daftar AppConstants.emailAdmin di aplikasi. Akun lain
+    // WAJIB dibuat sebagai 'pelanggan'; admin ditetapkan sadar di Console.
+    function emailAdminBootstrap() {
+      return masuk() &&
+          request.auth.token.email == 'admin@chronostore.com';
+    }
+
     function peranTidakBerubah() {
       return !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['peran']);
@@ -48,11 +56,14 @@ service cloud.firestore {
       // Pemilik akun atau admin boleh membaca profil.
       allow read: if masuk() && (request.auth.uid == uid || isAdmin());
 
-      // Dokumen dibuat saat daftar / login pertama. Pemilik hanya boleh
-      // membuat profil dengan peran 'pelanggan' atau 'admin' (pilihan saat
-      // daftar), admin boleh membuat apa pun.
+      // Dokumen dibuat saat daftar / login pertama.
+      // ANTI-ESCALATION: pendaftar biasa TIDAK boleh menulis peran 'admin'
+      // lewat Console/REST. Hanya email bootstrap yang boleh, atau admin
+      // yang memang sudah berhak membuat akun lain.
       allow create: if masuk() && (
-        request.auth.uid == uid ||
+        (request.auth.uid == uid &&
+          request.resource.data.get('peran', 'pelanggan') != 'admin') ||
+        (request.auth.uid == uid && emailAdminBootstrap()) ||
         isAdmin()
       );
 
@@ -61,7 +72,12 @@ service cloud.firestore {
       // Admin boleh mengubah peran siapa pun (mis. perbaikan akun bootstrap).
       allow update: if masuk() && (
         isAdmin() ||
-        (request.auth.uid == uid && peranTidakBerubah())
+        (request.auth.uid == uid && peranTidakBerubah()) ||
+        // Self-heal akun bootstrap lama yang perannya masih 'pelanggan'.
+        (request.auth.uid == uid &&
+          emailAdminBootstrap() &&
+          request.resource.data.peran == 'admin' &&
+          resource.data.get('peran', 'pelanggan') != 'admin')
       );
 
       // Hapus akun dari collection hanya oleh admin.

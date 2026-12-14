@@ -66,11 +66,19 @@ class KelolaPesananProvider extends ChangeNotifier {
 
   /// Ubah status sebuah pesanan. Mengembalikan pesan error atau null jika
   /// berhasil. Optimistis: daftar lokal diperbarui lebih dulu agar UI cepat.
-  Future<String?> ubahStatus(String id, TransactionStatus status) async {
+  Future<String?> ubahStatus(
+    String id,
+    TransactionStatus status, {
+    String catatanAdmin = '',
+  }) async {
     if (_sibuk) return 'Sedang memproses pesanan lain.';
     final target = _semua.where((t) => t.id == id).firstOrNull;
     if (target == null) return 'Pesanan tidak ditemukan.';
     if (target.status == status) return null;
+    if (status == TransactionStatus.cancelled &&
+        catatanAdmin.trim().length < 5) {
+      return 'Alasan pembatalan wajib minimal 5 karakter.';
+    }
 
     _sibuk = true;
     notifyListeners();
@@ -78,7 +86,11 @@ class KelolaPesananProvider extends ChangeNotifier {
     final lama = target.status;
     _gantiLokal(id, status);
     try {
-      await _layanan.ubahStatusTransaksi(id, status);
+      await _layanan.ubahStatusTransaksi(
+        id,
+        status,
+        catatanAdmin: catatanAdmin,
+      );
       return null;
     } catch (e) {
       debugPrint('Gagal mengubah status pesanan $id: $e');

@@ -377,6 +377,8 @@ class _TransaksiCard extends StatelessWidget {
                   _DetailRow(label: 'Alamat', value: tx.alamatLengkap),
                 if (tx.notes.isNotEmpty)
                   _DetailRow(label: 'Catatan', value: tx.notes),
+                if (tx.catatanAdmin.isNotEmpty)
+                  _DetailRow(label: 'Alasan Admin', value: tx.catatanAdmin),
                 const Divider(),
                 _DetailRow(label: 'Tanggal',
                     value: AppDateUtils.formatDate(tx.transactionDate)),

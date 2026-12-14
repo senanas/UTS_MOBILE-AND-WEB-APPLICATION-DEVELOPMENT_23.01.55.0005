@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/kelola_pesanan_provider.dart';
 import '../services/layanan_chronostore.dart';
 import '../utils/date_utils.dart';
+import '../utils/dialog_alasan.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/status_badge.dart';
@@ -65,45 +66,56 @@ class _KelolaPesananScreenState extends State<KelolaPesananScreen> {
     Transaction tx,
     TransactionStatus status,
   ) async {
-    final label = switch (status) {
-      TransactionStatus.completed => 'Konfirmasi pesanan ini?',
-      TransactionStatus.cancelled => 'Batalkan pesanan ini?',
-      TransactionStatus.pending => 'Kembalikan ke status menunggu?',
-    };
-    final isi = switch (status) {
-      TransactionStatus.completed =>
-        'Pesanan ${tx.customerName} akan ditandai SELESAI dan pelanggan '
-            'langsung melihat status terbaru.',
-      TransactionStatus.cancelled =>
-        'Pesanan ${tx.customerName} akan dibatalkan. Stok tidak dikembalikan '
-            'otomatis; sesuaikan manual di Data Jam bila perlu.',
-      TransactionStatus.pending =>
-        'Status pesanan ${tx.customerName} dikembalikan menjadi '
-            '"Menunggu Konfirmasi".',
-    };
+    String? catatanAdmin;
 
-    final setuju = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(label),
-        content: Text(isi),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(status == TransactionStatus.cancelled
-                ? 'Ya, Batalkan'
-                : 'Ya, Lanjutkan'),
-          ),
-        ],
-      ),
+    if (status == TransactionStatus.cancelled) {
+      // Pembatalan wajib disertai alasan minimal 5 karakter.
+      catatanAdmin = await mintaAlasanPembatalan(
+        context,
+        namaPelanggan: tx.customerName,
+      );
+      if (catatanAdmin == null) return;
+    } else {
+      final label = switch (status) {
+        TransactionStatus.completed => 'Konfirmasi pesanan ini?',
+        TransactionStatus.pending => 'Kembalikan ke status menunggu?',
+        TransactionStatus.cancelled => '',
+      };
+      final isi = switch (status) {
+        TransactionStatus.completed =>
+          'Pesanan ${tx.customerName} akan ditandai SELESAI dan pelanggan '
+              'langsung melihat status terbaru.',
+        TransactionStatus.pending =>
+          'Status pesanan ${tx.customerName} dikembalikan menjadi '
+              '"Menunggu Konfirmasi".',
+        TransactionStatus.cancelled => '',
+      };
+
+      final setuju = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(label),
+          content: Text(isi),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Ya, Lanjutkan'),
+            ),
+          ],
+        ),
+      );
+      if (setuju != true) return;
+    }
+
+    final error = await prov.ubahStatus(
+      tx.id,
+      status,
+      catatanAdmin: catatanAdmin ?? '',
     );
-    if (setuju != true) return;
-
-    final error = await prov.ubahStatus(tx.id, status);
     if (error != null) {
       _pesan(error);
     } else {
@@ -576,6 +588,12 @@ class _KartuPesanan extends StatelessWidget {
                 ikon: Icons.note_outlined,
                 label: 'Catatan',
                 nilai: tx.notes,
+              ),
+            if (tx.catatanAdmin.isNotEmpty)
+              _Baris(
+                ikon: Icons.feedback_outlined,
+                label: 'Alasan Admin',
+                nilai: tx.catatanAdmin,
               ),
             if (tx.punyaMetodePembayaran)
               _Baris(

@@ -58,6 +58,10 @@ class Transaction {
   /// tulis (Rules belum publish / offline). Dipakai badge di halaman riwayat.
   final bool tersimpanLokal;
 
+  /// Alasan admin saat membatalkan pesanan. Wajib minimal 5 karakter dan
+  /// ikut terbaca di sisi pelanggan (sesuai alur persetujuan Minggu 15).
+  final String catatanAdmin;
+
   Transaction({
     required this.id,
     required this.watchId,
@@ -79,6 +83,7 @@ class Transaction {
     this.shippingCost = 0,
     this.metodePembayaran = '-',
     this.tersimpanLokal = false,
+    this.catatanAdmin = '',
   });
 
   /// Alamat lengkap satu baris untuk ditampilkan di UI.
@@ -116,6 +121,7 @@ class Transaction {
     int? shippingCost,
     String? metodePembayaran,
     bool? tersimpanLokal,
+    String? catatanAdmin,
   }) {
     return Transaction(
       id: id ?? this.id,
@@ -138,6 +144,7 @@ class Transaction {
       shippingCost: shippingCost ?? this.shippingCost,
       metodePembayaran: metodePembayaran ?? this.metodePembayaran,
       tersimpanLokal: tersimpanLokal ?? this.tersimpanLokal,
+      catatanAdmin: catatanAdmin ?? this.catatanAdmin,
     );
   }
 
@@ -163,6 +170,7 @@ class Transaction {
       'shippingCost': shippingCost,
       'metodePembayaran': metodePembayaran,
       'tersimpanLokal': tersimpanLokal,
+      'catatanAdmin': catatanAdmin,
     };
   }
 
@@ -193,6 +201,7 @@ class Transaction {
       shippingCost: (map['shippingCost'] as num?)?.toInt() ?? 0,
       metodePembayaran: map['metodePembayaran'] as String? ?? '-',
       tersimpanLokal: map['tersimpanLokal'] as bool? ?? false,
+      catatanAdmin: map['catatanAdmin'] as String? ?? '',
     );
   }
 }

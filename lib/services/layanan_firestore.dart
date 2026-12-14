@@ -265,8 +265,17 @@ class LayananFirestore implements LayananChronoStore {
       });
 
   @override
-  Future<void> ubahStatusTransaksi(String id, TransactionStatus status) =>
-      _transactions.doc(id).update({'status': status.name});
+  Future<void> ubahStatusTransaksi(
+    String id,
+    TransactionStatus status, {
+    String catatanAdmin = '',
+  }) {
+    final catatan = catatanAdmin.trim();
+    return _transactions.doc(id).update({
+      'status': status.name,
+      if (catatan.isNotEmpty) 'catatan_admin': catatan,
+    });
+  }
 
   // ------------------------------------------------------------ konversi ---
 
@@ -305,6 +314,7 @@ class LayananFirestore implements LayananChronoStore {
         notes: data['catatan'] as String? ?? '',
         shippingCost: (data['ongkir'] as num?)?.toInt() ?? 0,
         metodePembayaran: data['metode_pembayaran'] as String? ?? '-',
+        catatanAdmin: data['catatan_admin'] as String? ?? '',
         userId: data['id_pengguna'] as String? ?? '',
         status: TransactionStatus.values.firstWhere(
           (s) => s.name == data['status'],

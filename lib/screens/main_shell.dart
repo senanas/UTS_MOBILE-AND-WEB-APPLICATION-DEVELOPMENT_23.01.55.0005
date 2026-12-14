@@ -88,9 +88,8 @@ class _MainShellState extends State<MainShell> {
         return RiwayatTransaksiScreen(navIndex: index, onNavTap: _onNavTap);
       case 4:
         // Halaman ini juga memverifikasi peran sendiri (guard).
-        return KelolaPesananScope(
-          child: KelolaPesananScreen(navIndex: index, onNavTap: _onNavTap),
-        );
+        // Provider sudah dipasang di main.dart agar KPI Dashboard ikut jalan.
+        return KelolaPesananScreen(navIndex: index, onNavTap: _onNavTap);
       default:
         return DashboardScreen(navIndex: 0, onNavTap: _onNavTap);
     }

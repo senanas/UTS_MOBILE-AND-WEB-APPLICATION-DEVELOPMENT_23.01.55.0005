@@ -23,6 +23,22 @@ class LayananMemori implements LayananChronoStore {
   final _profilController =
       StreamController<Map<String, UserAccount>>.broadcast();
 
+  /// Simulasi deterministik kondisi gagal untuk Minggu 14. Dipakai test
+  /// untuk mengunci error state + tombol "Coba Lagi" tanpa DevTools.
+  bool _gagalMuat;
+  bool _gagalTulis;
+
+  LayananMemori({bool gagalMuat = false, bool gagalTulis = false})
+      : _gagalMuat = gagalMuat,
+        _gagalTulis = gagalTulis;
+
+  /// Ubah simulasi saat runtime. Menyalakan `gagalMuat=false` dan memanggil
+  /// `refresh()` di WatchProvider akan memulihkan katalog seperti "Coba Lagi".
+  void aturSimulasiGagal({bool? gagalMuat, bool? gagalTulis}) {
+    if (gagalMuat != null) _gagalMuat = gagalMuat;
+    if (gagalTulis != null) _gagalTulis = gagalTulis;
+  }
+
   // ---------------------------------------------------------------- users ---
 
   @override
@@ -84,10 +100,13 @@ class LayananMemori implements LayananChronoStore {
   }
 
   @override
-  Stream<List<Watch>> streamDaftarJam() => _denganNilaiAwal(
-        List<Watch>.unmodifiable(_jam),
-        _jamController.stream,
-      );
+  Stream<List<Watch>> streamDaftarJam() {
+    if (_gagalMuat) return _streamGagal<List<Watch>>();
+    return _denganNilaiAwal(
+      List<Watch>.unmodifiable(_jam),
+      _jamController.stream,
+    );
+  }
 
   @override
   Future<Watch> tambahJam(Watch watch) async {
@@ -134,6 +153,9 @@ class LayananMemori implements LayananChronoStore {
     String catatan = '',
     String metodePembayaran = '-',
   }) async {
+    if (_gagalTulis) {
+      throw StateError('Gagal menulis transaksi (simulasi offline).');
+    }
     final tanggal = formatTanggal(DateTime.now());
     final namaJam = watchName.isNotEmpty
         ? watchName
@@ -216,10 +238,21 @@ class LayananMemori implements LayananChronoStore {
       );
 
   @override
-  Future<void> ubahStatusTransaksi(String id, TransactionStatus status) async {
+  Future<void> ubahStatusTransaksi(
+    String id,
+    TransactionStatus status, {
+    String catatanAdmin = '',
+  }) async {
+    if (_gagalTulis) {
+      throw StateError('Gagal menulis status (simulasi offline).');
+    }
     final idx = _transaksi.indexWhere((t) => t.id == id);
     if (idx == -1) return;
-    _transaksi[idx] = _transaksi[idx].copyWith(status: status);
+    _transaksi[idx] = _transaksi[idx].copyWith(
+      status: status,
+      catatanAdmin:
+          catatanAdmin.trim().isEmpty ? null : catatanAdmin.trim(),
+    );
     _emitTx();
   }
 
@@ -228,6 +261,22 @@ class LayananMemori implements LayananChronoStore {
   /// Buat stream yang langsung mengirim keadaan saat ini, lalu meneruskan
   /// setiap perubahan. Berlangganan ke controller dilakukan di `onListen`
   /// (sinkron saat listener pertama datang) supaya tidak ada event yang hilang.
+  /// Stream yang segera mengirim error saat langganan dibuka, lalu selesai.
+  /// Dipakai untuk mensimulasikan Firestore `unavailable`/offline secara
+  /// deterministik di flutter test.
+  Stream<T> _streamGagal<T>() {
+    late final StreamController<T> kontroler;
+    kontroler = StreamController<T>(
+      onListen: () {
+        kontroler.addError(
+          StateError('Gagal memuat data dari Cloud Firestore (offline).'),
+        );
+        kontroler.close();
+      },
+    );
+    return kontroler.stream;
+  }
+
   Stream<T> _denganNilaiAwal<T>(T awal, Stream<T> sumber) {
     late StreamSubscription<T> langganan;
     late final StreamController<T> kontroler;

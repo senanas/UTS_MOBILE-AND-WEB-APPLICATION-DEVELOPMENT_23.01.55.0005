@@ -12,6 +12,7 @@ import 'providers/transaction_provider.dart';
 import 'providers/watch_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'screens/auth_gate.dart';
+import 'screens/kelola_pesanan_screen.dart';
 import 'services/layanan_chronostore.dart';
 import 'services/layanan_firestore.dart';
 
@@ -64,7 +65,9 @@ class ChronoStoreApp extends StatelessWidget {
         title: 'ChronoStore',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const AuthGate(),
+        // Provider pesanan dipasang di level aplikasi supaya KPI Dashboard
+        // dan halaman Kelola Pesanan memakai satu sumber data yang sama.
+        home: const KelolaPesananScope(child: AuthGate()),
       ),
     );
   }

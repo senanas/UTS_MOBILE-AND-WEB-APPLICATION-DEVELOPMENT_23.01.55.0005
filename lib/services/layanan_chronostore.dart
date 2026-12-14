@@ -88,5 +88,11 @@ abstract class LayananChronoStore {
   /// Semua transaksi, dipakai tampilan Admin.
   Stream<List<Transaction>> streamSemuaTransaksi();
 
-  Future<void> ubahStatusTransaksi(String id, TransactionStatus status);
+  /// Ubah status pesanan. Saat [status] = `cancelled`, [catatanAdmin] wajib
+  /// diisi minimal 5 karakter agar pelanggan tahu alasan pembatalannya.
+  Future<void> ubahStatusTransaksi(
+    String id,
+    TransactionStatus status, {
+    String catatanAdmin = '',
+  });
 }

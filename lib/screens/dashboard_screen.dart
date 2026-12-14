@@ -7,10 +7,12 @@ import '../models/user_account.dart';
 import '../models/watch.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/kelola_pesanan_provider.dart';
 import '../providers/watch_provider.dart';
 import '../providers/service_provider.dart';
 import '../services/layanan_chronostore.dart';
 import '../utils/date_utils.dart';
+import '../utils/metrik_bisnis.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/product_thumbnail.dart';
 import 'watch_form_screen.dart';
@@ -47,10 +49,23 @@ class DashboardScreen extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final watchProv = context.watch<WatchProvider>();
     final serviceProv = context.watch<ServiceProvider>();
+    final pesananProv = context.watch<KelolaPesananProvider>();
     final layanan = context.read<LayananChronoStore>();
     final user = auth.currentUser!;
     final lebar = MediaQuery.of(context).size.width;
     final isWide = lebar >= 600;
+
+    // KPI bisnis dihitung dari data nyata Firestore lewat fungsi murni.
+    final metrik = hitungMetrikBisnis(
+      transaksi: pesananProv.semua,
+      jam: watchProv.all,
+    );
+    final terlaris = metrik.produkTerlaris;
+    final namaTerlaris = terlaris == null
+        ? '-'
+        : (terlaris.namaJam.length > 14
+            ? '${terlaris.namaJam.substring(0, 14)}…'
+            : terlaris.namaJam);
 
     return AppScaffold(
       title: AppConstants.appName,
@@ -201,6 +216,49 @@ class DashboardScreen extends StatelessWidget {
                           icon: Icons.warning_amber,
                           label: 'Stok Habis',
                           value: '${watchProv.outOfStockCount}',
+                          iconColor: AppColors.onTintRed,
+                          tint: AppColors.tintRed,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSizes.spacingMd),
+                    _SectionTitle(
+                        icon: Icons.insights, title: 'KPI Penjualan'),
+                    const SizedBox(height: AppSizes.spacingSm),
+                    GridView.count(
+                      crossAxisCount: isWide ? 4 : 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: AppSizes.spacingMd,
+                      mainAxisSpacing: AppSizes.spacingMd,
+                      childAspectRatio: isWide ? 1.3 : 1.15,
+                      children: [
+                        _SummaryCard(
+                          icon: Icons.hourglass_top,
+                          label: 'Perlu Keputusan',
+                          value: '${metrik.perluKeputusan}',
+                          iconColor: AppColors.onTintAmber,
+                          tint: AppColors.tintAmber,
+                        ),
+                        _SummaryCard(
+                          icon: Icons.how_to_vote_outlined,
+                          label: 'Tingkat Persetujuan',
+                          value:
+                              '${metrik.tingkatPersetujuan.toStringAsFixed(0)}%',
+                          iconColor: AppColors.onTintGreen,
+                          tint: AppColors.tintGreen,
+                        ),
+                        _SummaryCard(
+                          icon: Icons.people_outline,
+                          label: 'Pelanggan Terlayani',
+                          value: '${metrik.pelangganTerlayani}',
+                          iconColor: AppColors.onTintBlue,
+                          tint: AppColors.tintBlue,
+                        ),
+                        _SummaryCard(
+                          icon: Icons.trending_up,
+                          label: 'Produk Terlaris',
+                          value: namaTerlaris,
                           iconColor: AppColors.onTintRed,
                           tint: AppColors.tintRed,
                         ),
